@@ -23,6 +23,7 @@ const likeLabel = (count: number, isLiked: boolean) => {
 
 const RecipeEngagement = ({
   recipeId,
+  returnPath,
   likeCount,
   liked,
   bookmarked,
@@ -30,6 +31,7 @@ const RecipeEngagement = ({
   showBookmark = true,
 }: {
   recipeId: number;
+  returnPath: string;
   likeCount: number;
   liked: boolean;
   bookmarked: boolean;
@@ -74,7 +76,11 @@ const RecipeEngagement = ({
             setMessage("");
             startLike(async () => {
               setOptimisticLike(pressed);
-              const result = await setRecipeLikeAction(recipeId, pressed);
+              const result = await setRecipeLikeAction(
+                recipeId,
+                pressed,
+                returnPath,
+              );
               if (result.message) {
                 setMessage(result.message);
               }
@@ -99,7 +105,11 @@ const RecipeEngagement = ({
               setMessage("");
               startBookmark(async () => {
                 setOptimisticBookmarked(pressed);
-                const result = await setRecipeBookmarkAction(recipeId, pressed);
+                const result = await setRecipeBookmarkAction(
+                  recipeId,
+                  pressed,
+                  returnPath,
+                );
                 if (result.message) {
                   setMessage(result.message);
                 }

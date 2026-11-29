@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { setRecipeBookmark, setRecipeLike } from "@/db/queries/engagement";
 import { deleteRecipe } from "@/db/queries/recipes";
 import { safeNextPath } from "@/lib/auth/paths";
-import { getAuthUser } from "@/lib/auth/session";
+import { getAuthUser, requireAuthUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
 
@@ -60,6 +60,7 @@ const engagementRecipeId = (recipeId: number) => {
 const setEngagement = async (
   recipeId: number,
   active: boolean,
+  returnPath: string | undefined,
   save: (id: number, userId: string, active: boolean) => Promise<boolean>,
   failureMessage: string,
 ): Promise<EngagementState> => {
@@ -69,11 +70,7 @@ const setEngagement = async (
     return { message: "This recipe could not be updated." };
   }
 
-  const user = await getAuthUser();
-
-  if (!user) {
-    redirect(`/login?next=${encodeURIComponent(`/recipes/${id}`)}`);
-  }
+  const user = await requireAuthUser(returnPath || `/recipes/${id}`);
 
   try {
     const saved = await save(id, user.id, active);
@@ -92,10 +89,12 @@ const setEngagement = async (
 const setRecipeLikeAction = async (
   recipeId: number,
   liked: boolean,
+  returnPath?: string,
 ): Promise<EngagementState> => {
   return setEngagement(
     recipeId,
     liked,
+    returnPath,
     setRecipeLike,
     "Could not update your like. Try again.",
   );
@@ -104,10 +103,12 @@ const setRecipeLikeAction = async (
 const setRecipeBookmarkAction = async (
   recipeId: number,
   bookmarked: boolean,
+  returnPath?: string,
 ): Promise<EngagementState> => {
   return setEngagement(
     recipeId,
     bookmarked,
+    returnPath,
     setRecipeBookmark,
     "Could not update your bookmark. Try again.",
   );
