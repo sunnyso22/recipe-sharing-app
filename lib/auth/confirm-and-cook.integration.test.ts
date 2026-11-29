@@ -175,6 +175,9 @@ describe("confirm and cook", () => {
     const mailbox = await import("@/lib/mail/mailbox");
     const gate = await import("@/lib/auth/gate");
     const cookbook = await import("@/app/cookbook/page");
+    const bookmarks = await import("@/app/bookmarks/page");
+    const settingsPage = await import("@/app/settings/page");
+    const newRecipe = await import("@/app/recipes/new/page");
     const authModule = await import("@/lib/auth/auth");
     const form = await import("@/lib/auth/form");
     const resetRequest = await import("@/app/forgot-password/actions");
@@ -195,6 +198,9 @@ describe("confirm and cook", () => {
       ...mailbox,
       ...gate,
       CookbookList: cookbook.CookbookList,
+      BookmarkList: bookmarks.BookmarkList,
+      SettingsForms: settingsPage.SettingsForms,
+      NewRecipeForm: newRecipe.NewRecipeForm,
       ...authModule,
       ...form,
       ...resetRequest,
@@ -807,7 +813,9 @@ describe("confirm and cook", () => {
     const blocked = await redirected(() =>
       app.createRecipeAction({ message: "" }, recipeInput("Nope")),
     );
-    assert.equal(blocked.path, "/login");
+    const blockedAt = new URL(blocked.path ?? "", "http://localhost:3000");
+    assert.equal(blockedAt.pathname, "/login");
+    assert.equal(blockedAt.searchParams.get("next"), "/recipes/new");
 
     useBrowser("one");
     await app.setRecipeLikeAction(recipeId, true);
@@ -1853,6 +1861,149 @@ describe("confirm and cook", () => {
     assert.equal(rejectedAt.searchParams.get("next"), "/cookbook?q=soup");
     mailbox.stop();
   }, 30_000);
+
+  test("bookmarks, settings, and a new recipe come back after sign-in", async () => {
+    const app = await load();
+    const mailbox = app.captureMailbox();
+    const email = "return-pages@example.com";
+    await verifyAndSignOut(app, mailbox, email);
+
+    const loginFor = async (pathname: string) => {
+      const response = await app.gateRequest(
+        new NextRequest(`http://localhost:3000${pathname}`),
+      );
+
+      return new URL(
+        response.headers.get("location") ?? "",
+        "http://localhost:3000",
+      );
+    };
+
+    const comeBack = async (pathname: string) => {
+      const sent = await loginFor(pathname);
+      assert.equal(sent.pathname, "/login");
+      assert.equal(sent.searchParams.get("next"), pathname);
+
+      const signedIn = await redirected(() =>
+        app.signInAction(
+          app.initialAuthFormState,
+          formData({
+            email,
+            password: "longpass",
+            next: sent.searchParams.get("next") ?? "",
+          }),
+        ),
+      );
+      assert.equal(signedIn.path, pathname);
+      assert.equal((await app.getAuthUser())?.email, email);
+      await redirected(() => app.signOutAction());
+    };
+
+    await comeBack("/bookmarks");
+    await comeBack("/bookmarks?q=soup");
+    await comeBack("/settings");
+    await comeBack("/settings?q=soup");
+    await comeBack("/recipes/new");
+    await comeBack("/recipes/new?q=soup");
+
+    useBrowser("visitor");
+
+    const saveSent = async (
+      run: () => Promise<unknown>,
+      returnPath: string,
+    ) => {
+      const sent = await redirected(run);
+      const url = new URL(sent.path ?? "", "http://localhost:3000");
+      assert.equal(url.pathname, "/login");
+      assert.equal(url.searchParams.get("next"), returnPath);
+    };
+
+    await saveSent(
+      () => app.createRecipeAction({ message: "" }, recipeInput("Draft")),
+      "/recipes/new",
+    );
+    await saveSent(
+      () =>
+        app.updateNameAction(idleSettings, formData({ name: "Grace Hopper" })),
+      "/settings",
+    );
+    await saveSent(
+      () =>
+        app.updatePasswordAction(
+          idleSettings,
+          formData({
+            currentPassword: "longpass",
+            password: "newpass1",
+            confirmPassword: "newpass1",
+          }),
+        ),
+      "/settings",
+    );
+    await saveSent(
+      () =>
+        app.deleteAccountAction(
+          idleSettings,
+          formData({ password: "longpass" }),
+        ),
+      "/settings",
+    );
+
+    const rejectedSent = async (
+      run: () => Promise<unknown>,
+      returnPath: string,
+    ) => {
+      const sent = await redirected(run);
+      const url = new URL(sent.path ?? "", "http://localhost:3000");
+      assert.equal(url.pathname, "/login");
+      assert.equal(url.searchParams.get("next"), returnPath);
+    };
+
+    rememberCookie("better-auth.session_token", "rejected");
+    await rejectedSent(
+      () =>
+        app.BookmarkList({
+          searchParams: Promise.resolve({}),
+        }),
+      "/bookmarks",
+    );
+    await rejectedSent(
+      () =>
+        app.BookmarkList({
+          searchParams: Promise.resolve({ q: "soup" }),
+        }),
+      "/bookmarks?q=soup",
+    );
+    await rejectedSent(
+      () =>
+        app.SettingsForms({
+          searchParams: Promise.resolve({}),
+        }),
+      "/settings",
+    );
+    await rejectedSent(
+      () =>
+        app.SettingsForms({
+          searchParams: Promise.resolve({ q: "soup" }),
+        }),
+      "/settings?q=soup",
+    );
+    await rejectedSent(
+      () =>
+        app.NewRecipeForm({
+          searchParams: Promise.resolve({}),
+        }),
+      "/recipes/new",
+    );
+    await rejectedSent(
+      () =>
+        app.NewRecipeForm({
+          searchParams: Promise.resolve({ q: "soup" }),
+        }),
+      "/recipes/new?q=soup",
+    );
+
+    mailbox.stop();
+  }, 45_000);
 
   test("sign-in ignores an address outside Cookery and lands on the home page", async () => {
     const app = await load();

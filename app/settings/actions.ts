@@ -23,7 +23,7 @@ const updateNameAction = async (
   _state: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> => {
-  await requireAuthUser();
+  await requireAuthUser("/settings");
 
   const values = { name: readFormString(formData, "name") };
   const parsed = profileFormSchema.safeParse(values);
@@ -52,7 +52,7 @@ const updatePasswordAction = async (
   _state: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> => {
-  await requireAuthUser();
+  await requireAuthUser("/settings");
 
   const values = {
     currentPassword: readFormString(formData, "currentPassword"),
@@ -85,7 +85,7 @@ const deleteAccountAction = async (
   _state: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> => {
-  await requireAuthUser();
+  await requireAuthUser("/settings");
   const password = readFormString(formData, "password");
 
   if (password.length === 0) {
