@@ -2,14 +2,20 @@ import { Suspense } from "react";
 
 import { PageMain } from "@/components/page-main";
 import { SettingsTabs } from "@/components/settings/account-settings";
+import { pageReturnPath } from "@/lib/auth/paths";
 import { requireAuthUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Settings",
 };
 
-const SettingsForms = async () => {
-  const user = await requireAuthUser("/settings");
+const SettingsForms = async ({
+  searchParams,
+}: {
+  searchParams: PageProps<"/settings">["searchParams"];
+}) => {
+  const params = await searchParams;
+  const user = await requireAuthUser(pageReturnPath("/settings", params));
 
   return <SettingsTabs name={user.name} email={user.email} />;
 };
@@ -23,7 +29,7 @@ const SettingsFallback = () => {
   );
 };
 
-const SettingsPage = () => {
+const SettingsPage = ({ searchParams }: PageProps<"/settings">) => {
   return (
     <PageMain>
       <div className="flex flex-col gap-2">
@@ -34,7 +40,7 @@ const SettingsPage = () => {
         </p>
       </div>
       <Suspense fallback={<SettingsFallback />}>
-        <SettingsForms />
+        <SettingsForms searchParams={searchParams} />
       </Suspense>
     </PageMain>
   );

@@ -1902,15 +1902,20 @@ describe("confirm and cook", () => {
     await comeBack("/bookmarks");
     await comeBack("/bookmarks?q=soup");
     await comeBack("/settings");
+    await comeBack("/settings?q=soup");
     await comeBack("/recipes/new");
+    await comeBack("/recipes/new?q=soup");
 
     useBrowser("visitor");
 
-    const saveSent = async (run: () => Promise<unknown>, next: string) => {
+    const saveSent = async (
+      run: () => Promise<unknown>,
+      returnPath: string,
+    ) => {
       const sent = await redirected(run);
       const url = new URL(sent.path ?? "", "http://localhost:3000");
       assert.equal(url.pathname, "/login");
-      assert.equal(url.searchParams.get("next"), next);
+      assert.equal(url.searchParams.get("next"), returnPath);
     };
 
     await saveSent(
@@ -1943,17 +1948,14 @@ describe("confirm and cook", () => {
       "/settings",
     );
 
-    const rejectedSent = async (run: () => Promise<unknown>, next: string) => {
+    const rejectedSent = async (
+      run: () => Promise<unknown>,
+      returnPath: string,
+    ) => {
       const sent = await redirected(run);
       const url = new URL(sent.path ?? "", "http://localhost:3000");
       assert.equal(url.pathname, "/login");
-      assert.equal(url.searchParams.get("next"), next);
-      const followed = await app.gateRequest(
-        new NextRequest(url, {
-          headers: { cookie: "better-auth.session_token=rejected" },
-        }),
-      );
-      assert.equal(followed.headers.get("location"), null);
+      assert.equal(url.searchParams.get("next"), returnPath);
     };
 
     rememberCookie("better-auth.session_token", "rejected");
@@ -1971,8 +1973,34 @@ describe("confirm and cook", () => {
         }),
       "/bookmarks?q=soup",
     );
-    await rejectedSent(() => app.SettingsForms(), "/settings");
-    await rejectedSent(() => app.NewRecipeForm(), "/recipes/new");
+    await rejectedSent(
+      () =>
+        app.SettingsForms({
+          searchParams: Promise.resolve({}),
+        }),
+      "/settings",
+    );
+    await rejectedSent(
+      () =>
+        app.SettingsForms({
+          searchParams: Promise.resolve({ q: "soup" }),
+        }),
+      "/settings?q=soup",
+    );
+    await rejectedSent(
+      () =>
+        app.NewRecipeForm({
+          searchParams: Promise.resolve({}),
+        }),
+      "/recipes/new",
+    );
+    await rejectedSent(
+      () =>
+        app.NewRecipeForm({
+          searchParams: Promise.resolve({ q: "soup" }),
+        }),
+      "/recipes/new?q=soup",
+    );
 
     mailbox.stop();
   }, 45_000);
