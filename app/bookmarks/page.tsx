@@ -1,5 +1,6 @@
 import { RecipeCatalog } from "@/components/recipes/recipe-catalog";
 import { RecipeGrid } from "@/components/recipes/recipe-grid";
+import { pageReturnPath } from "@/lib/auth/paths";
 import { requireAuthUser } from "@/lib/auth/session";
 
 export const metadata = {
@@ -11,7 +12,8 @@ const BookmarkList = async ({
 }: {
   searchParams: PageProps<"/bookmarks">["searchParams"];
 }) => {
-  const user = await requireAuthUser();
+  const params = await searchParams;
+  const user = await requireAuthUser(pageReturnPath("/bookmarks", params));
 
   return (
     <RecipeGrid
@@ -35,4 +37,5 @@ const BookmarksPage = ({ searchParams }: PageProps<"/bookmarks">) => {
   );
 };
 
+export { BookmarkList };
 export default BookmarksPage;

@@ -16,13 +16,12 @@ const createRecipeAction = async (
   _state: RecipeFormState,
   input: RecipeFormValues,
 ): Promise<RecipeFormState> => {
+  const user = await requireAuthUser("/recipes/new");
   const parsed = recipeFormSchema.safeParse(input);
 
   if (!parsed.success) {
     return recipeFormError(parsed.error);
   }
-
-  const user = await requireAuthUser();
 
   let recipeId: number;
 

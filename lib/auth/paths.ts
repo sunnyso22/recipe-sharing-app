@@ -58,6 +58,24 @@ const safeNextPath = (value: string | null) => {
   return `${url.pathname}${url.search}${url.hash}`;
 };
 
+const pageReturnPath = (
+  pathname: string,
+  params: Record<string, string | string[] | undefined>,
+) => {
+  const search = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params)) {
+    const first = Array.isArray(value) ? value[0] : value;
+
+    if (typeof first === "string") {
+      search.append(key, first);
+    }
+  }
+
+  const query = search.toString();
+  return query.length > 0 ? `${pathname}?${query}` : pathname;
+};
+
 const signInPath = (returnPath: string) => {
   const safeReturnPath = safeNextPath(returnPath);
 
@@ -79,6 +97,7 @@ export {
   expiredResetMessage,
   forgotPasswordPath,
   recoveryErrorPath,
+  pageReturnPath,
   resetPasswordPath,
   safeNextPath,
   signInPath,

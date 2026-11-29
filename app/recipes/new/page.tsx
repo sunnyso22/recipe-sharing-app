@@ -13,7 +13,7 @@ export const metadata = {
 };
 
 const NewRecipeForm = async () => {
-  await requireAuthUser();
+  await requireAuthUser("/recipes/new");
 
   return <RecipeForm />;
 };
@@ -30,4 +30,5 @@ const NewRecipePage = () => {
   );
 };
 
+export { NewRecipeForm };
 export default NewRecipePage;

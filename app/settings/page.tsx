@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 const SettingsForms = async () => {
-  const user = await requireAuthUser();
+  const user = await requireAuthUser("/settings");
 
   return <SettingsTabs name={user.name} email={user.email} />;
 };
@@ -40,4 +40,5 @@ const SettingsPage = () => {
   );
 };
 
+export { SettingsForms };
 export default SettingsPage;
