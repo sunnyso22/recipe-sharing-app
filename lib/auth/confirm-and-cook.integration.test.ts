@@ -2005,6 +2005,92 @@ describe("confirm and cook", () => {
     mailbox.stop();
   }, 45_000);
 
+  test("like and bookmark come back to the recipe", async () => {
+    const app = await load();
+    const mailbox = app.captureMailbox();
+    const email = "like-return@example.com";
+    await verifyAndSignOut(app, mailbox, email);
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email, password: "longpass" }),
+      ),
+    );
+    const created = await redirected(() =>
+      app.createRecipeAction({ message: "" }, recipeInput("Soup")),
+    );
+    const recipeId = Number(created.path?.split("/").pop());
+    const recipePath = `/recipes/${recipeId}?q=soup`;
+    const userId = (await app.getAuthUser())?.id ?? "";
+    await redirected(() => app.signOutAction());
+
+    const sentToSignIn = async (run: () => Promise<unknown>) => {
+      const sent = await redirected(run);
+      const url = new URL(sent.path ?? "", "http://localhost:3000");
+      assert.equal(url.pathname, "/login");
+      assert.equal(url.searchParams.get("next"), recipePath);
+      return url;
+    };
+
+    const comeBack = async (run: () => Promise<unknown>) => {
+      const sent = await sentToSignIn(run);
+      const signedIn = await redirected(() =>
+        app.signInAction(
+          app.initialAuthFormState,
+          formData({
+            email,
+            password: "longpass",
+            next: sent.searchParams.get("next") ?? "",
+          }),
+        ),
+      );
+      assert.equal(signedIn.path, recipePath);
+      assert.equal((await app.getAuthUser())?.email, email);
+    };
+
+    await comeBack(() => app.setRecipeLikeAction(recipeId, true, recipePath));
+    assert.equal((await app.getRecipeEngagement(recipeId, userId)).likeCount, 0);
+    await redirected(() => app.signOutAction());
+
+    await comeBack(() =>
+      app.setRecipeBookmarkAction(recipeId, true, recipePath),
+    );
+    assert.equal(
+      (await app.getRecipeEngagement(recipeId, userId)).bookmarked,
+      false,
+    );
+
+    const liked = await app.setRecipeLikeAction(recipeId, true, recipePath);
+    assert.equal(liked.message, "");
+    const afterLike = await app.getRecipeEngagement(recipeId, userId);
+    assert.equal(afterLike.likeCount, 1);
+    assert.equal(afterLike.liked, true);
+
+    const bookmarked = await app.setRecipeBookmarkAction(
+      recipeId,
+      true,
+      recipePath,
+    );
+    assert.equal(bookmarked.message, "");
+    const afterBookmark = await app.getRecipeEngagement(recipeId, userId);
+    assert.equal(afterBookmark.bookmarked, true);
+    assert.equal(afterBookmark.likeCount, 1);
+
+    await redirected(() => app.signOutAction());
+    rememberCookie("better-auth.session_token", "rejected");
+    await sentToSignIn(() =>
+      app.setRecipeLikeAction(recipeId, false, recipePath),
+    );
+    await sentToSignIn(() =>
+      app.setRecipeBookmarkAction(recipeId, false, recipePath),
+    );
+    const kept = await app.getRecipeEngagement(recipeId, userId);
+    assert.equal(kept.likeCount, 1);
+    assert.equal(kept.liked, true);
+    assert.equal(kept.bookmarked, true);
+    mailbox.stop();
+  }, 30_000);
+
   test("sign-in ignores an address outside Cookery and lands on the home page", async () => {
     const app = await load();
     const mailbox = app.captureMailbox();

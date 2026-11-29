@@ -43,6 +43,7 @@ const RecipeCard = ({
             compact
             showBookmark={false}
             recipeId={id}
+            returnPath={`/recipes/${id}`}
             likeCount={likeCount}
             liked={liked}
             bookmarked={bookmarked}

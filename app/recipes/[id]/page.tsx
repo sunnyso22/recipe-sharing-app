@@ -56,7 +56,10 @@ const RecipeActions = async ({
   );
 };
 
-const RecipePage = ({ params }: PageProps<"/recipes/[id]">) => {
+const RecipePage = ({
+  params,
+  searchParams,
+}: PageProps<"/recipes/[id]">) => {
   return (
     <PageMain>
       <div className="flex items-start justify-between gap-4">
@@ -66,7 +69,7 @@ const RecipePage = ({ params }: PageProps<"/recipes/[id]">) => {
         </Suspense>
       </div>
       <Suspense fallback={<RecipeDetailSkeleton />}>
-        <RecipeDetail params={params} />
+        <RecipeDetail params={params} searchParams={searchParams} />
       </Suspense>
     </PageMain>
   );

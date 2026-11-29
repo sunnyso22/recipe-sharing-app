@@ -16,16 +16,24 @@ import {
 import { getRecipeAuthorName } from "@/db/queries/accounts";
 import { getRecipeEngagement } from "@/db/queries/engagement";
 import { getRecipeByParam, type RecipeDetails } from "@/db/queries/recipes";
+import { pageReturnPath } from "@/lib/auth/paths";
 import { getAuthUser } from "@/lib/auth/session";
 import { initialsFromName } from "@/lib/names";
 
-const RecipeEngagementLoader = async ({ recipeId }: { recipeId: number }) => {
+const RecipeEngagementLoader = async ({
+  recipeId,
+  searchParams,
+}: {
+  recipeId: number;
+  searchParams: PageProps<"/recipes/[id]">["searchParams"];
+}) => {
   const user = await getAuthUser();
   const engagement = await getRecipeEngagement(recipeId, user?.id);
 
   return (
     <RecipeEngagement
       recipeId={recipeId}
+      returnPath={pageReturnPath(`/recipes/${recipeId}`, await searchParams)}
       likeCount={engagement.likeCount}
       liked={engagement.liked}
       bookmarked={engagement.bookmarked}
@@ -35,8 +43,10 @@ const RecipeEngagementLoader = async ({ recipeId }: { recipeId: number }) => {
 
 const RecipeDetail = async ({
   params,
+  searchParams,
 }: {
   params: PageProps<"/recipes/[id]">["params"];
+  searchParams: PageProps<"/recipes/[id]">["searchParams"];
 }) => {
   const { id } = await params;
   const recipe = await getRecipeByParam(id);
@@ -74,7 +84,10 @@ const RecipeDetail = async ({
               <p className="min-w-0 truncate text-sm">{authorName}</p>
             </div>
             <Suspense fallback={<RecipeEngagementFallback />}>
-              <RecipeEngagementLoader recipeId={recipe.id} />
+              <RecipeEngagementLoader
+                recipeId={recipe.id}
+                searchParams={searchParams}
+              />
             </Suspense>
           </div>
         </header>
