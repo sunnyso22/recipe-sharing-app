@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { updateRecipe } from "@/db/queries/recipes";
-import { getAuthUser } from "@/lib/auth/session";
+import { requireAuthUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import {
   recipeFormError,
@@ -18,6 +18,8 @@ const updateRecipeAction = async (
   _state: RecipeFormState,
   input: RecipeFormValues,
 ): Promise<RecipeFormState> => {
+  const user = await requireAuthUser(`/recipes/${recipeId}/edit`);
+
   if (parseRecipeId(String(recipeId)) === null) {
     return { message: "This recipe could not be updated." };
   }
@@ -28,18 +30,12 @@ const updateRecipeAction = async (
     return recipeFormError(parsed.error);
   }
 
-  const user = await getAuthUser();
-
-  if (!user) {
-    return { message: "This recipe could not be updated." };
-  }
-
   let updatedId: number | null;
 
   try {
     updatedId = await updateRecipe(recipeId, user.id, parsed.data);
   } catch {
-    return { message: "Could not update this recipe. Try again." };
+    return { message: "This recipe could not be updated." };
   }
 
   if (updatedId === null) {
