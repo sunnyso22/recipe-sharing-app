@@ -75,4 +75,5 @@ const RecipePage = ({
   );
 };
 
+export { RecipeActions };
 export default RecipePage;

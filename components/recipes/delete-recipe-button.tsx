@@ -26,11 +26,9 @@ const initialState: DeleteRecipeState = { message: "" };
 
 const DeleteRecipeButton = ({
   recipeId,
-  redirectTo,
   size = "default",
 }: {
   recipeId: number;
-  redirectTo?: string;
   size?: "default" | "sm";
 }) => {
   const [state, formAction, pending] = useActionState(
@@ -80,9 +78,6 @@ const DeleteRecipeButton = ({
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <form action={formAction} className="contents">
             <input type="hidden" name="recipeId" value={recipeId} />
-            {redirectTo ? (
-              <input type="hidden" name="next" value={redirectTo} />
-            ) : null}
             <AlertDialogAction
               type="submit"
               variant="destructive"
