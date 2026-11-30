@@ -15,6 +15,26 @@ const eslintConfig = defineConfig([
       "simple-import-sort/exports": "error",
     },
   },
+  {
+    files: ["**/*.{ts,tsx}"],
+    // The shadcn CLI writes `function` components into components/ui.
+    ignores: ["components/ui/**"],
+    rules: {
+      "prefer-arrow-callback": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "FunctionDeclaration[generator=false]",
+          message:
+            "Use an arrow function. A function declaration is only for a generator (function*).",
+        },
+        {
+          selector: "VariableDeclarator > FunctionExpression",
+          message: "Use an arrow function.",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
