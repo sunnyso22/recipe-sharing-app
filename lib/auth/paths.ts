@@ -9,6 +9,23 @@ const forgotPasswordPath = "/forgot-password";
 const resetPasswordPath = "/reset-password";
 const recoveryErrorPath = "/forgot-password?error=expired";
 
+const normalizedPath = (pathname: string) => {
+  return pathname.length > 1 && pathname.endsWith("/")
+    ? pathname.slice(0, -1)
+    : pathname;
+};
+
+const authPage = (pathname: string) => {
+  const path = normalizedPath(pathname);
+
+  return (
+    path === "/login" ||
+    path === "/signup" ||
+    path === "/forgot-password" ||
+    path === "/reset-password"
+  );
+};
+
 const safeNextPath = (value: string | null) => {
   if (!value || value.length > 2048) {
     return "/";
@@ -50,12 +67,26 @@ const safeNextPath = (value: string | null) => {
     decodedPathname.startsWith("//") ||
     decodedPathname.includes("\\") ||
     decodedPathname.includes("://") ||
-    /[\u0000-\u001F\u007F]/.test(decodedPathname)
+    /[\u0000-\u001F\u007F]/.test(decodedPathname) ||
+    authPage(url.pathname) ||
+    authPage(decodedPathname)
   ) {
     return "/";
   }
 
   return `${url.pathname}${url.search}${url.hash}`;
+};
+
+const pathWithQuery = (pathname: string, query: string) => {
+  return query.length > 0 ? `${pathname}?${query}` : pathname;
+};
+
+const signedInDestination = (pathname: string, returnPath: string | null) => {
+  if (normalizedPath(pathname) === "/signup") {
+    return "/";
+  }
+
+  return safeNextPath(returnPath);
 };
 
 const pageReturnPath = (
@@ -72,8 +103,7 @@ const pageReturnPath = (
     }
   }
 
-  const query = search.toString();
-  return query.length > 0 ? `${pathname}?${query}` : pathname;
+  return pathWithQuery(pathname, search.toString());
 };
 
 const signInPath = (returnPath: string) => {
@@ -96,9 +126,12 @@ export {
   confirmErrorPath,
   expiredResetMessage,
   forgotPasswordPath,
-  recoveryErrorPath,
+  normalizedPath,
   pageReturnPath,
+  pathWithQuery,
+  recoveryErrorPath,
   resetPasswordPath,
   safeNextPath,
+  signedInDestination,
   signInPath,
 };

@@ -1,14 +1,12 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { signInPath } from "@/lib/auth/paths";
+import {
+  normalizedPath,
+  signedInDestination,
+  signInPath,
+} from "@/lib/auth/paths";
 import { signedInUser } from "@/lib/auth/session";
-
-const normalizedPath = (pathname: string) => {
-  return pathname.length > 1 && pathname.endsWith("/")
-    ? pathname.slice(0, -1)
-    : pathname;
-};
 
 const requiresSession = (pathname: string) => {
   return (
@@ -37,10 +35,12 @@ const gateRequest = async (request: NextRequest) => {
     (pathname === "/login" || pathname === "/signup") &&
     (await signedInUser(request.headers))
   ) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    url.search = "";
-    return NextResponse.redirect(url);
+    const destination = signedInDestination(
+      pathname,
+      request.nextUrl.searchParams.get("next"),
+    );
+
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
   return NextResponse.next();

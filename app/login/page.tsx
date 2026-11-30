@@ -1,8 +1,14 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthForm, AuthFormFallback } from "@/components/auth/auth-form";
 import { PageMain } from "@/components/page-main";
-import { confirmedSignInMessage, safeNextPath } from "@/lib/auth/paths";
+import {
+  confirmedSignInMessage,
+  safeNextPath,
+  signedInDestination,
+} from "@/lib/auth/paths";
+import { getAuthUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Sign in",
@@ -11,12 +17,32 @@ export const metadata = {
 const confirmMessage =
   "That confirmation link is invalid or expired. Try signing in, or create the account again.";
 
+const firstQueryValue = (value: string | string[] | undefined) => {
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.find((item) => typeof item === "string") ?? null;
+  }
+
+  return null;
+};
+
 const LoginForm = async ({
   searchParams,
 }: {
   searchParams: PageProps<"/login">["searchParams"];
 }) => {
   const params = await searchParams;
+  const user = await getAuthUser();
+
+  const requested = firstQueryValue(params.next);
+
+  if (user) {
+    redirect(signedInDestination("/login", requested));
+  }
+
   const confirmed = params.confirmed === "1";
   const notice = confirmed
     ? confirmedSignInMessage
@@ -24,7 +50,7 @@ const LoginForm = async ({
       ? confirmMessage
       : undefined;
   const redirectTo =
-    typeof params.next === "string" ? safeNextPath(params.next) : undefined;
+    requested === null ? undefined : safeNextPath(requested);
 
   return (
     <AuthForm
@@ -46,4 +72,5 @@ const LoginPage = ({ searchParams }: PageProps<"/login">) => {
   );
 };
 
+export { LoginForm };
 export default LoginPage;
