@@ -5,9 +5,24 @@ const confirmedSignInMessage = "Email confirmed. Sign in to continue.";
 const confirmedSignInPath = "/login?confirmed=1";
 const expiredResetMessage =
   "That reset link is invalid or has expired. Request a new one.";
+const browserPathHeader = "x-cookery-path";
 const forgotPasswordPath = "/forgot-password";
 const resetPasswordPath = "/reset-password";
 const recoveryErrorPath = "/forgot-password?error=expired";
+
+const authPage = (pathname: string) => {
+  const path =
+    pathname.length > 1 && pathname.endsWith("/")
+      ? pathname.slice(0, -1)
+      : pathname;
+
+  return (
+    path === "/login" ||
+    path === "/signup" ||
+    path === "/forgot-password" ||
+    path === "/reset-password"
+  );
+};
 
 const safeNextPath = (value: string | null) => {
   if (!value || value.length > 2048) {
@@ -50,7 +65,9 @@ const safeNextPath = (value: string | null) => {
     decodedPathname.startsWith("//") ||
     decodedPathname.includes("\\") ||
     decodedPathname.includes("://") ||
-    /[\u0000-\u001F\u007F]/.test(decodedPathname)
+    /[\u0000-\u001F\u007F]/.test(decodedPathname) ||
+    authPage(url.pathname) ||
+    authPage(decodedPathname)
   ) {
     return "/";
   }
@@ -91,13 +108,14 @@ const signInPath = (returnPath: string) => {
 export {
   authCallbackPath,
   authSessionPath,
+  browserPathHeader,
   confirmedSignInMessage,
   confirmedSignInPath,
   confirmErrorPath,
   expiredResetMessage,
   forgotPasswordPath,
-  recoveryErrorPath,
   pageReturnPath,
+  recoveryErrorPath,
   resetPasswordPath,
   safeNextPath,
   signInPath,

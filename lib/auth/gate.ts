@@ -1,7 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { signInPath } from "@/lib/auth/paths";
+import { browserPathHeader, safeNextPath, signInPath } from "@/lib/auth/paths";
 import { signedInUser } from "@/lib/auth/session";
 
 const normalizedPath = (pathname: string) => {
@@ -23,6 +23,18 @@ const requiresSession = (pathname: string) => {
   );
 };
 
+const continueRequest = (request: NextRequest, pathname: string) => {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(
+    browserPathHeader,
+    `${pathname}${request.nextUrl.search}`,
+  );
+
+  return NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+};
+
 const gateRequest = async (request: NextRequest) => {
   const pathname = normalizedPath(request.nextUrl.pathname);
   const sessionCookie = getSessionCookie(request);
@@ -37,13 +49,15 @@ const gateRequest = async (request: NextRequest) => {
     (pathname === "/login" || pathname === "/signup") &&
     (await signedInUser(request.headers))
   ) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    url.search = "";
-    return NextResponse.redirect(url);
+    const destination =
+      pathname === "/signup"
+        ? "/"
+        : safeNextPath(request.nextUrl.searchParams.get("next"));
+
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
-  return NextResponse.next();
+  return continueRequest(request, pathname);
 };
 
 export { gateRequest, requiresSession };

@@ -1,8 +1,10 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthForm, AuthFormFallback } from "@/components/auth/auth-form";
 import { PageMain } from "@/components/page-main";
 import { confirmedSignInMessage, safeNextPath } from "@/lib/auth/paths";
+import { getAuthUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Sign in",
@@ -17,6 +19,13 @@ const LoginForm = async ({
   searchParams: PageProps<"/login">["searchParams"];
 }) => {
   const params = await searchParams;
+  const user = await getAuthUser();
+
+  if (user) {
+    const next = typeof params.next === "string" ? params.next : null;
+    redirect(safeNextPath(next));
+  }
+
   const confirmed = params.confirmed === "1";
   const notice = confirmed
     ? confirmedSignInMessage
@@ -46,4 +55,5 @@ const LoginPage = ({ searchParams }: PageProps<"/login">) => {
   );
 };
 
+export { LoginForm };
 export default LoginPage;

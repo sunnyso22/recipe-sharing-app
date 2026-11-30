@@ -34,4 +34,5 @@ const ForgotPasswordPage = ({
   );
 };
 
+export { ForgotPasswordRequest };
 export default ForgotPasswordPage;

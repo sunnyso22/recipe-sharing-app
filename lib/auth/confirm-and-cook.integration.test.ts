@@ -13,6 +13,7 @@ import postgres, { type Sql } from "postgres";
 
 const browsers = new Map<string, Map<string, string>>();
 let activeBrowser = "one";
+let cookeryPath = "";
 
 const jar = () => {
   const current = browsers.get(activeBrowser) ?? new Map<string, string>();
@@ -36,6 +37,10 @@ const headerState = () => {
 
   if (cookie) {
     headers.set("cookie", cookie);
+  }
+
+  if (cookeryPath.length > 0) {
+    headers.set("x-cookery-path", cookeryPath);
   }
 
   return headers;
@@ -183,6 +188,10 @@ describe("confirm and cook", () => {
     const resetRequest = await import("@/app/forgot-password/actions");
     const resetPassword = await import("@/app/reset-password/actions");
     const resetPage = await import("@/app/reset-password/page");
+    const loginPage = await import("@/app/login/page");
+    const signupPage = await import("@/app/signup/page");
+    const forgotPage = await import("@/app/forgot-password/page");
+    const header = await import("@/components/auth/auth-nav");
 
     return {
       ...actions,
@@ -206,6 +215,10 @@ describe("confirm and cook", () => {
       ...resetRequest,
       ...resetPassword,
       ResetPasswordRequest: resetPage.ResetPasswordRequest,
+      LoginForm: loginPage.LoginForm,
+      SignupForm: signupPage.SignupForm,
+      ForgotPasswordRequest: forgotPage.ForgotPasswordRequest,
+      AuthNav: header.AuthNav,
     };
   };
 
@@ -363,6 +376,7 @@ describe("confirm and cook", () => {
   beforeEach(() => {
     browsers.clear();
     useBrowser("one");
+    cookeryPath = "";
     delete process.env.VERCEL_ENV;
     delete process.env.VERCEL_URL;
     process.env.TEST_HOST = "localhost:3000";
@@ -2130,35 +2144,204 @@ describe("confirm and cook", () => {
     mailbox.stop();
   }, 30_000);
 
-  test("a browser that already has a session is sent home from sign-in and sign-up", async () => {
+  test("the header remembers the page, and a signed-in browser skips the form", async () => {
     const app = await load();
     const mailbox = app.captureMailbox();
-    const email = "already-in@example.com";
-    await app.signUpAction(
-      app.initialAuthFormState,
-      signUpFields(email, "Ada Lovelace", "longpass"),
+    const email = "header-return@example.com";
+    const displayName = "Ada Lovelace";
+    await verifyAndSignOut(app, mailbox, email, displayName);
+
+    const viewName = (element: unknown) => {
+      const node = element as { type?: unknown };
+      return typeof node.type === "function" ? node.type.name : "";
+    };
+
+    const followPage = async (path: string) => {
+      const response = await app.gateRequest(
+        new NextRequest(`http://localhost:3000${path}`, {
+          headers: headerState(),
+        }),
+      );
+      cookeryPath =
+        response.headers.get("x-middleware-request-x-cookery-path") ?? "";
+      return response;
+    };
+
+    const headerLink = async () => {
+      const nav = (await app.AuthNav()) as {
+        props?: { href?: string; name?: string };
+      };
+      assert.equal(viewName(nav), "SignInLink");
+      return new URL(String(nav.props?.href), "http://localhost:3000");
+    };
+
+    const signInTo = async (href: URL) => {
+      const next = href.searchParams.get("next");
+      const fields: Record<string, string> = {
+        email,
+        password: "longpass",
+      };
+
+      if (next) {
+        fields.next = next;
+      }
+
+      const signedIn = await redirected(() =>
+        app.signInAction(app.initialAuthFormState, formData(fields)),
+      );
+      assert.equal((await app.getAuthUser())?.email, email);
+      await redirected(() => app.signOutAction());
+      return signedIn.path;
+    };
+
+    const recipeGate = await followPage("/recipes/42");
+    assert.equal(recipeGate.headers.get("location"), null);
+    assert.equal(cookeryPath, "/recipes/42");
+    const recipeHref = await headerLink();
+    assert.equal(recipeHref.pathname, "/login");
+    assert.equal(recipeHref.searchParams.get("next"), "/recipes/42");
+    assert.equal(await signInTo(recipeHref), "/recipes/42");
+
+    rememberCookie("better-auth.session_token", "rejected");
+    const searchGate = await followPage("/cookbook?q=soup");
+    assert.equal(searchGate.headers.get("location"), null);
+    assert.equal(cookeryPath, "/cookbook?q=soup");
+    const searchHref = await headerLink();
+    rememberCookie("better-auth.session_token", "");
+    assert.equal(searchHref.pathname, "/login");
+    assert.equal(searchHref.searchParams.get("next"), "/cookbook?q=soup");
+    assert.equal(await signInTo(searchHref), "/cookbook?q=soup");
+
+    for (const path of [
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+      "/reset-password?token=abc",
+    ]) {
+      const gate = await followPage(path);
+      assert.equal(gate.headers.get("location"), null);
+      assert.equal(cookeryPath, path);
+      const href = await headerLink();
+      assert.equal(href.pathname, "/login");
+      assert.equal(href.searchParams.get("next"), null);
+      assert.equal(await signInTo(href), "/");
+    }
+
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email, password: "longpass" }),
+      ),
     );
-    await confirmLatest(app, mailbox.messages);
+    const signedInHeader = (await app.AuthNav()) as {
+      props?: { name?: string };
+    };
+    assert.equal(viewName(signedInHeader), "UserMenu");
+    assert.equal(signedInHeader.props?.name, displayName);
     const cookie = sessionCookie();
 
-    for (const pathname of ["/login", "/signup"]) {
+    const destination = async (path: string) => {
       const response = await app.gateRequest(
-        new NextRequest(`http://localhost:3000${pathname}?next=/recipes/42/edit`, {
+        new NextRequest(`http://localhost:3000${path}`, {
           headers: { cookie: cookieHeader() },
         }),
       );
-      const sentTo = new URL(
-        response.headers.get("location") ?? "",
-        "http://localhost:3000",
+      const location = response.headers.get("location");
+      assert.ok(location);
+      return new URL(location, "http://localhost:3000");
+    };
+
+    const backToRecipe = await destination("/login?next=/recipes/42");
+    assert.equal(`${backToRecipe.pathname}${backToRecipe.search}`, "/recipes/42");
+    const hiddenForm = await redirected(() =>
+      app.LoginForm({
+        searchParams: Promise.resolve({ next: "/recipes/42" }),
+      }),
+    );
+    assert.equal(hiddenForm.path, "/recipes/42");
+    assert.equal(hiddenForm.result, null);
+
+    const home = await destination("/login");
+    assert.equal(home.pathname, "/");
+    assert.equal(home.search, "");
+    const noReturn = await redirected(() =>
+      app.LoginForm({ searchParams: Promise.resolve({}) }),
+    );
+    assert.equal(noReturn.path, "/");
+    assert.equal(noReturn.result, null);
+
+    for (const next of [
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+    ]) {
+      const landed = await destination(
+        `/login?next=${encodeURIComponent(next)}`,
       );
-      assert.equal(sentTo.pathname, "/");
-      assert.equal(sentTo.search, "");
+      assert.equal(landed.pathname, "/");
+      assert.equal(landed.search, "");
+      const skipped = await redirected(() =>
+        app.LoginForm({ searchParams: Promise.resolve({ next }) }),
+      );
+      assert.equal(skipped.path, "/");
+      assert.equal(skipped.result, null);
     }
 
+    for (const next of ["/cookbook", "/recipes/42"]) {
+      const landed = await destination(
+        `/signup?next=${encodeURIComponent(next)}`,
+      );
+      assert.equal(landed.pathname, "/");
+      assert.equal(landed.search, "");
+    }
+
+    const signup = await redirected(() => app.SignupForm());
+    assert.equal(signup.path, "/");
+    assert.equal(signup.result, null);
     assert.equal(sessionCookie(), cookie);
     assert.equal((await app.getAuthUser())?.email, email);
+
+    useBrowser("rejected");
+    rememberCookie("better-auth.session_token", "rejected");
+    const rejected = await app.gateRequest(
+      new NextRequest("http://localhost:3000/login", {
+        headers: { cookie: cookieHeader() },
+      }),
+    );
+    assert.equal(rejected.headers.get("location"), null);
+    const shown = (await app.LoginForm({
+      searchParams: Promise.resolve({}),
+    })) as { props?: { mode?: string } };
+    assert.equal(viewName(shown), "AuthForm");
+    assert.equal(shown.props?.mode, "sign-in");
+
+    useBrowser("one");
+    for (const path of [
+      "/forgot-password",
+      "/reset-password",
+      "/reset-password?token=abc",
+    ]) {
+      const response = await app.gateRequest(
+        new NextRequest(`http://localhost:3000${path}`, {
+          headers: { cookie: cookieHeader() },
+        }),
+      );
+      assert.equal(response.headers.get("location"), null);
+    }
+
+    const forgot = await app.ForgotPasswordRequest({
+      searchParams: Promise.resolve({}),
+    });
+    assert.equal(viewName(forgot), "ForgotPasswordForm");
+    const reset = await app.ResetPasswordRequest({
+      searchParams: Promise.resolve({}),
+    });
+    assert.equal(viewName(reset), "ResetLinkExpired");
+    assert.equal((await app.getAuthUser())?.email, email);
     mailbox.stop();
-  }, 20_000);
+  }, 60_000);
 
   test("a confirmation link on a browser that already has a session becomes the user from the link", async () => {
     const app = await load();
