@@ -1,12 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import {
-  browserPathHeader,
-  normalizedPath,
-  safeNextPath,
-  signInPath,
-} from "@/lib/auth/paths";
+import { normalizedPath, safeNextPath, signInPath } from "@/lib/auth/paths";
 import { signedInUser } from "@/lib/auth/session";
 
 const requiresSession = (pathname: string) => {
@@ -20,18 +15,6 @@ const requiresSession = (pathname: string) => {
     pathname === "/recipes/new" ||
     /^\/recipes\/[^/]+\/edit$/.test(pathname)
   );
-};
-
-const continueRequest = (request: NextRequest, pathname: string) => {
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(
-    browserPathHeader,
-    `${pathname}${request.nextUrl.search}`,
-  );
-
-  return NextResponse.next({
-    request: { headers: requestHeaders },
-  });
 };
 
 const gateRequest = async (request: NextRequest) => {
@@ -56,7 +39,7 @@ const gateRequest = async (request: NextRequest) => {
     return NextResponse.redirect(new URL(destination, request.url));
   }
 
-  return continueRequest(request, pathname);
+  return NextResponse.next();
 };
 
 export { gateRequest, requiresSession };

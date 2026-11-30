@@ -13,7 +13,7 @@ import postgres, { type Sql } from "postgres";
 
 const browsers = new Map<string, Map<string, string>>();
 let activeBrowser = "one";
-let cookeryPath = "";
+const browserLocation = { pathname: "/", search: "" };
 
 const jar = () => {
   const current = browsers.get(activeBrowser) ?? new Map<string, string>();
@@ -37,10 +37,6 @@ const headerState = () => {
 
   if (cookie) {
     headers.set("cookie", cookie);
-  }
-
-  if (cookeryPath.length > 0) {
-    headers.set("x-cookery-path", cookeryPath);
   }
 
   return headers;
@@ -93,11 +89,11 @@ mock.module("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
-  usePathname: () => "/",
+  usePathname: () => browserLocation.pathname,
   useRouter: () => ({
     replace: () => {},
   }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(browserLocation.search),
 }));
 
 const postgresBin = () => {
@@ -219,7 +215,6 @@ describe("confirm and cook", () => {
       SignupForm: signupPage.SignupForm,
       ForgotPasswordRequest: forgotPage.ForgotPasswordRequest,
       AuthNav: header.AuthNav,
-      HeaderAccount: header.HeaderAccount,
     };
   };
 
@@ -377,7 +372,8 @@ describe("confirm and cook", () => {
   beforeEach(() => {
     browsers.clear();
     useBrowser("one");
-    cookeryPath = "";
+    browserLocation.pathname = "/";
+    browserLocation.search = "";
     delete process.env.VERCEL_ENV;
     delete process.env.VERCEL_URL;
     process.env.TEST_HOST = "localhost:3000";
@@ -2158,29 +2154,28 @@ describe("confirm and cook", () => {
     };
 
     const followPage = async (path: string) => {
-      const response = await app.gateRequest(
+      const url = new URL(path, "http://localhost:3000");
+      browserLocation.pathname = url.pathname;
+      browserLocation.search = url.search.replace(/^\?/, "");
+
+      return app.gateRequest(
         new NextRequest(`http://localhost:3000${path}`, {
           headers: headerState(),
         }),
       );
-      cookeryPath =
-        response.headers.get("x-middleware-request-x-cookery-path") ?? "";
-      return response;
     };
 
     const headerLink = async () => {
-      const account = (await app.HeaderAccount()) as {
-        props?: { fallback?: { props?: { href?: string } } };
-      };
-      const fallback = account.props?.fallback;
-      assert.equal(viewName(fallback), "SignInLink");
-      const href = String(fallback?.props?.href);
-      const nav = (await app.AuthNav({ href })) as {
-        props?: { href?: string };
-      };
-      assert.equal(viewName(nav), "SignInLink");
-      assert.equal(nav.props?.href, href);
-      return new URL(href, "http://localhost:3000");
+      const nav = await app.AuthNav();
+      assert.equal(viewName(nav), "CurrentSignInLink");
+      const link = (
+        nav as {
+          type: (props: unknown) => { props?: { href?: string } };
+          props?: unknown;
+        }
+      ).type((nav as { props?: unknown }).props);
+      assert.equal(viewName(link), "SignInLink");
+      return new URL(String(link.props?.href), "http://localhost:3000");
     };
 
     const signInTo = async (href: URL) => {
@@ -2204,7 +2199,6 @@ describe("confirm and cook", () => {
 
     const recipeGate = await followPage("/recipes/42");
     assert.equal(recipeGate.headers.get("location"), null);
-    assert.equal(cookeryPath, "/recipes/42");
     const recipeHref = await headerLink();
     assert.equal(recipeHref.pathname, "/login");
     assert.equal(recipeHref.searchParams.get("next"), "/recipes/42");
@@ -2213,7 +2207,6 @@ describe("confirm and cook", () => {
     rememberCookie("better-auth.session_token", "rejected");
     const searchGate = await followPage("/cookbook?q=soup");
     assert.equal(searchGate.headers.get("location"), null);
-    assert.equal(cookeryPath, "/cookbook?q=soup");
     const searchHref = await headerLink();
     rememberCookie("better-auth.session_token", "");
     assert.equal(searchHref.pathname, "/login");
@@ -2229,7 +2222,6 @@ describe("confirm and cook", () => {
     ]) {
       const gate = await followPage(path);
       assert.equal(gate.headers.get("location"), null);
-      assert.equal(cookeryPath, path);
       const href = await headerLink();
       assert.equal(href.pathname, "/login");
       assert.equal(href.searchParams.get("next"), null);
@@ -2242,7 +2234,7 @@ describe("confirm and cook", () => {
         formData({ email, password: "longpass" }),
       ),
     );
-    const signedInHeader = (await app.AuthNav({ href: "/login" })) as {
+    const signedInHeader = (await app.AuthNav()) as {
       props?: { name?: string };
     };
     assert.equal(viewName(signedInHeader), "UserMenu");

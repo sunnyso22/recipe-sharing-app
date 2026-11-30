@@ -5,7 +5,6 @@ const confirmedSignInMessage = "Email confirmed. Sign in to continue.";
 const confirmedSignInPath = "/login?confirmed=1";
 const expiredResetMessage =
   "That reset link is invalid or has expired. Request a new one.";
-const browserPathHeader = "x-cookery-path";
 const forgotPasswordPath = "/forgot-password";
 const resetPasswordPath = "/reset-password";
 const recoveryErrorPath = "/forgot-password?error=expired";
@@ -111,7 +110,6 @@ const signInPath = (returnPath: string) => {
 export {
   authCallbackPath,
   authSessionPath,
-  browserPathHeader,
   confirmedSignInMessage,
   confirmedSignInPath,
   confirmErrorPath,
