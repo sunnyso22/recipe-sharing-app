@@ -9,6 +9,8 @@ import {
   RecipeFormSkeleton,
 } from "@/components/recipes/recipe-form";
 import { type RecipeDetails } from "@/db/queries/recipes";
+import { pageReturnPath } from "@/lib/auth/paths";
+import { requireAuthUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import { getManageableRecipe } from "@/lib/recipes/access";
 import {
@@ -67,10 +69,14 @@ const EditRecipeBackLink = async ({
 
 const EditRecipeForm = async ({
   params,
+  searchParams,
 }: {
   params: PageProps<"/recipes/[id]/edit">["params"];
+  searchParams: PageProps<"/recipes/[id]/edit">["searchParams"];
 }) => {
   const { id } = await params;
+  const query = await searchParams;
+  await requireAuthUser(pageReturnPath(`/recipes/${id}/edit`, query));
   const recipe = await getManageableRecipe(id);
 
   if (!recipe) {
@@ -88,7 +94,10 @@ const EditRecipeForm = async ({
   );
 };
 
-const EditRecipePage = ({ params }: PageProps<"/recipes/[id]/edit">) => {
+const EditRecipePage = ({
+  params,
+  searchParams,
+}: PageProps<"/recipes/[id]/edit">) => {
   return (
     <PageMain>
       <Suspense
@@ -98,10 +107,11 @@ const EditRecipePage = ({ params }: PageProps<"/recipes/[id]/edit">) => {
       </Suspense>
       <h1 className="font-heading text-4xl tracking-tight">Update recipe</h1>
       <Suspense fallback={<RecipeFormSkeleton />}>
-        <EditRecipeForm params={params} />
+        <EditRecipeForm params={params} searchParams={searchParams} />
       </Suspense>
     </PageMain>
   );
 };
 
+export { EditRecipeForm };
 export default EditRecipePage;

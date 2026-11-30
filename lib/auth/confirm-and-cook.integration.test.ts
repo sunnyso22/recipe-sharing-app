@@ -178,6 +178,7 @@ describe("confirm and cook", () => {
     const bookmarks = await import("@/app/bookmarks/page");
     const settingsPage = await import("@/app/settings/page");
     const newRecipe = await import("@/app/recipes/new/page");
+    const editRecipe = await import("@/app/recipes/[id]/edit/page");
     const authModule = await import("@/lib/auth/auth");
     const form = await import("@/lib/auth/form");
     const resetRequest = await import("@/app/forgot-password/actions");
@@ -201,6 +202,7 @@ describe("confirm and cook", () => {
       BookmarkList: bookmarks.BookmarkList,
       SettingsForms: settingsPage.SettingsForms,
       NewRecipeForm: newRecipe.NewRecipeForm,
+      EditRecipeForm: editRecipe.EditRecipeForm,
       ...authModule,
       ...form,
       ...resetRequest,
@@ -2090,6 +2092,228 @@ describe("confirm and cook", () => {
     assert.equal(kept.bookmarked, true);
     mailbox.stop();
   }, 30_000);
+
+  test("a recipe edit sends a signed-out browser to sign-in, then a missing page", async () => {
+    const app = await load();
+    const mailbox = app.captureMailbox();
+    const ownerEmail = "edit-owner@example.com";
+    const otherEmail = "edit-other@example.com";
+
+    await verifyAndSignOut(app, mailbox, ownerEmail);
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email: ownerEmail, password: "longpass" }),
+      ),
+    );
+    const created = await redirected(() =>
+      app.createRecipeAction({ message: "" }, recipeInput("Soup")),
+    );
+    const recipeId = Number(created.path?.split("/").pop());
+    const editPath = `/recipes/${recipeId}/edit`;
+    await redirected(() => app.signOutAction());
+
+    useBrowser("other");
+    await verifyAndSignOut(app, mailbox, otherEmail, "Grace Hopper");
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email: otherEmail, password: "longpass" }),
+      ),
+    );
+    const foreignCreated = await redirected(() =>
+      app.createRecipeAction({ message: "" }, recipeInput("Stew")),
+    );
+    const foreignId = Number(foreignCreated.path?.split("/").pop());
+    const foreignPath = `/recipes/${foreignId}/edit`;
+    await redirected(() => app.signOutAction());
+
+    useBrowser("visitor");
+
+    const loginFor = async (pathname: string) => {
+      const response = await app.gateRequest(
+        new NextRequest(`http://localhost:3000${pathname}`),
+      );
+
+      return new URL(
+        response.headers.get("location") ?? "",
+        "http://localhost:3000",
+      );
+    };
+
+    const missingPath = "/recipes/999999/edit";
+
+    for (const pathname of [editPath, `${editPath}?q=soup`, missingPath, foreignPath]) {
+      const sent = await loginFor(pathname);
+      assert.equal(sent.pathname, "/login");
+      assert.equal(sent.searchParams.get("next"), pathname);
+    }
+
+    const visit = async (
+      id: string,
+      query: Record<string, string | string[] | undefined> = {},
+    ) => {
+      try {
+        const result = await app.EditRecipeForm({
+          params: Promise.resolve({ id }),
+          searchParams: Promise.resolve(query),
+        });
+
+        return { kind: "form" as const, result, path: null as string | null };
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith("NEXT_REDIRECT:")) {
+          return {
+            kind: "redirect" as const,
+            result: null,
+            path: error.message.slice("NEXT_REDIRECT:".length),
+          };
+        }
+
+        if (error instanceof Error && error.message === "NEXT_NOT_FOUND") {
+          return {
+            kind: "missing" as const,
+            result: null,
+            path: null as string | null,
+          };
+        }
+
+        throw error;
+      }
+    };
+
+    const assertSignIn = (
+      outcome: { kind: string; path: string | null },
+      returnPath: string,
+    ) => {
+      assert.equal(outcome.kind, "redirect");
+      const url = new URL(outcome.path ?? "", "http://localhost:3000");
+      assert.equal(url.pathname, "/login");
+      assert.equal(url.searchParams.get("next"), returnPath);
+    };
+
+    const editForm = (result: unknown) => {
+      const element = result as {
+        props?: { defaultValues?: { title?: string }; submitLabel?: string };
+      };
+
+      return {
+        title: element.props?.defaultValues?.title,
+        submitLabel: element.props?.submitLabel,
+      };
+    };
+
+    assertSignIn(await visit(String(recipeId)), editPath);
+    assertSignIn(await visit("999999"), missingPath);
+    assertSignIn(await visit(String(foreignId)), foreignPath);
+    assertSignIn(await visit(String(recipeId), { q: "soup" }), `${editPath}?q=soup`);
+
+    const comeBack = async (returnPath: string) => {
+      const signedIn = await redirected(() =>
+        app.signInAction(
+          app.initialAuthFormState,
+          formData({
+            email: ownerEmail,
+            password: "longpass",
+            next: returnPath,
+          }),
+        ),
+      );
+      assert.equal(signedIn.path, returnPath);
+      assert.equal((await app.getAuthUser())?.email, ownerEmail);
+    };
+
+    await comeBack(missingPath);
+    assert.equal((await visit("999999")).kind, "missing");
+    await redirected(() => app.signOutAction());
+
+    await comeBack(foreignPath);
+    assert.equal((await visit(String(foreignId))).kind, "missing");
+    assert.equal((await app.getRecipeByParam(String(foreignId)))?.title, "Stew");
+    await redirected(() => app.signOutAction());
+
+    useBrowser("other");
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email: otherEmail, password: "longpass" }),
+      ),
+    );
+    assert.equal((await visit(String(recipeId))).kind, "missing");
+    assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Soup");
+    await redirected(() => app.signOutAction());
+
+    useBrowser("owner");
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email: ownerEmail, password: "longpass" }),
+      ),
+    );
+    const owned = editForm((await visit(String(recipeId))).result);
+    assert.equal(owned.title, "Soup");
+    assert.equal(owned.submitLabel, "Update recipe");
+    await redirected(() => app.signOutAction());
+
+    useBrowser("visitor");
+    const dropped = await redirected(() =>
+      app.updateRecipeAction(recipeId, { message: "" }, recipeInput("Draft")),
+    );
+    const droppedAt = new URL(dropped.path ?? "", "http://localhost:3000");
+    assert.equal(droppedAt.pathname, "/login");
+    assert.equal(droppedAt.searchParams.get("next"), editPath);
+    assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Soup");
+
+    await comeBack(editPath);
+    assert.equal(editForm((await visit(String(recipeId))).result).title, "Soup");
+
+    const failed = await app.updateRecipeAction(
+      999999,
+      { message: "" },
+      recipeInput("Nope"),
+    );
+    assert.equal(failed?.message, "This recipe could not be updated.");
+    assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Soup");
+
+    useBrowser("other");
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email: otherEmail, password: "longpass" }),
+      ),
+    );
+    const foreignUpdate = await app.updateRecipeAction(
+      recipeId,
+      { message: "" },
+      recipeInput("Stolen"),
+    );
+    assert.equal(foreignUpdate.message, "This recipe could not be updated.");
+    assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Soup");
+
+    useBrowser("owner");
+    await redirected(() =>
+      app.signInAction(
+        app.initialAuthFormState,
+        formData({ email: ownerEmail, password: "longpass" }),
+      ),
+    );
+    const edited = await redirected(() =>
+      app.updateRecipeAction(recipeId, { message: "" }, recipeInput("Chowder")),
+    );
+    assert.equal(edited.path, `/recipes/${recipeId}`);
+    assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Chowder");
+
+    useBrowser("visitor");
+    await redirected(() => app.signOutAction());
+    rememberCookie("better-auth.session_token", "rejected");
+    assertSignIn(await visit("999999"), missingPath);
+    assertSignIn(await visit(String(foreignId)), foreignPath);
+    assertSignIn(
+      await visit(String(recipeId), { q: "soup" }),
+      `${editPath}?q=soup`,
+    );
+
+    mailbox.stop();
+  }, 45_000);
 
   test("sign-in ignores an address outside Cookery and lands on the home page", async () => {
     const app = await load();
