@@ -8,7 +8,7 @@ export const metadata = {
   title: "Sign up",
 };
 
-const SignupForm = async () => {
+const SignupPage = async () => {
   if (await getAuthUser()) {
     redirect("/");
   }
@@ -20,9 +20,4 @@ const SignupForm = async () => {
   );
 };
 
-const SignupPage = () => {
-  return <SignupForm />;
-};
-
-export { SignupForm };
 export default SignupPage;

@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { UserMenu } from "@/components/auth/user-menu";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,17 +16,26 @@ const SignInLink = ({ href = "/login" }: { href?: string }) => {
   );
 };
 
-const AuthNav = async () => {
+const AuthNav = async ({ href }: { href: string }) => {
   const user = await getAuthUser();
 
   if (!user) {
-    const headerStore = await headers();
-    const path = headerStore.get(browserPathHeader) ?? "/";
-
-    return <SignInLink href={signInPath(path)} />;
+    return <SignInLink href={href} />;
   }
 
   return <UserMenu name={user.name} />;
 };
 
-export { AuthNav, SignInLink };
+const HeaderAccount = async () => {
+  const headerStore = await headers();
+  const returnPath = headerStore.get(browserPathHeader) ?? "/";
+  const href = signInPath(returnPath);
+
+  return (
+    <Suspense fallback={<SignInLink href={href} />}>
+      <AuthNav href={href} />
+    </Suspense>
+  );
+};
+
+export { AuthNav, HeaderAccount, SignInLink };

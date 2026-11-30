@@ -1,14 +1,13 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { browserPathHeader, safeNextPath, signInPath } from "@/lib/auth/paths";
+import {
+  browserPathHeader,
+  normalizedPath,
+  safeNextPath,
+  signInPath,
+} from "@/lib/auth/paths";
 import { signedInUser } from "@/lib/auth/session";
-
-const normalizedPath = (pathname: string) => {
-  return pathname.length > 1 && pathname.endsWith("/")
-    ? pathname.slice(0, -1)
-    : pathname;
-};
 
 const requiresSession = (pathname: string) => {
   return (

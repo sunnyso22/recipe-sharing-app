@@ -216,9 +216,10 @@ describe("confirm and cook", () => {
       ...resetPassword,
       ResetPasswordRequest: resetPage.ResetPasswordRequest,
       LoginForm: loginPage.LoginForm,
-      SignupForm: signupPage.SignupForm,
+      SignupForm: signupPage.default,
       ForgotPasswordRequest: forgotPage.ForgotPasswordRequest,
       AuthNav: header.AuthNav,
+      HeaderAccount: header.HeaderAccount,
     };
   };
 
@@ -2168,22 +2169,29 @@ describe("confirm and cook", () => {
     };
 
     const headerLink = async () => {
-      const nav = (await app.AuthNav()) as {
-        props?: { href?: string; name?: string };
+      const account = (await app.HeaderAccount()) as {
+        props?: { fallback?: { props?: { href?: string } } };
+      };
+      const fallback = account.props?.fallback;
+      assert.equal(viewName(fallback), "SignInLink");
+      const href = String(fallback?.props?.href);
+      const nav = (await app.AuthNav({ href })) as {
+        props?: { href?: string };
       };
       assert.equal(viewName(nav), "SignInLink");
-      return new URL(String(nav.props?.href), "http://localhost:3000");
+      assert.equal(nav.props?.href, href);
+      return new URL(href, "http://localhost:3000");
     };
 
     const signInTo = async (href: URL) => {
-      const next = href.searchParams.get("next");
+      const returnPath = href.searchParams.get("next");
       const fields: Record<string, string> = {
         email,
         password: "longpass",
       };
 
-      if (next) {
-        fields.next = next;
+      if (returnPath) {
+        fields.next = returnPath;
       }
 
       const signedIn = await redirected(() =>
@@ -2234,7 +2242,7 @@ describe("confirm and cook", () => {
         formData({ email, password: "longpass" }),
       ),
     );
-    const signedInHeader = (await app.AuthNav()) as {
+    const signedInHeader = (await app.AuthNav({ href: "/login" })) as {
       props?: { name?: string };
     };
     assert.equal(viewName(signedInHeader), "UserMenu");
@@ -2271,27 +2279,27 @@ describe("confirm and cook", () => {
     assert.equal(noReturn.path, "/");
     assert.equal(noReturn.result, null);
 
-    for (const next of [
+    for (const returnPath of [
       "/login",
       "/signup",
       "/forgot-password",
       "/reset-password",
     ]) {
       const landed = await destination(
-        `/login?next=${encodeURIComponent(next)}`,
+        `/login?next=${encodeURIComponent(returnPath)}`,
       );
       assert.equal(landed.pathname, "/");
       assert.equal(landed.search, "");
       const skipped = await redirected(() =>
-        app.LoginForm({ searchParams: Promise.resolve({ next }) }),
+        app.LoginForm({ searchParams: Promise.resolve({ next: returnPath }) }),
       );
       assert.equal(skipped.path, "/");
       assert.equal(skipped.result, null);
     }
 
-    for (const next of ["/cookbook", "/recipes/42"]) {
+    for (const returnPath of ["/cookbook", "/recipes/42"]) {
       const landed = await destination(
-        `/signup?next=${encodeURIComponent(next)}`,
+        `/signup?next=${encodeURIComponent(returnPath)}`,
       );
       assert.equal(landed.pathname, "/");
       assert.equal(landed.search, "");

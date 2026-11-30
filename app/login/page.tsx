@@ -22,8 +22,14 @@ const LoginForm = async ({
   const user = await getAuthUser();
 
   if (user) {
-    const next = typeof params.next === "string" ? params.next : null;
-    redirect(safeNextPath(next));
+    const requested = params.next;
+    const returnPath =
+      typeof requested === "string"
+        ? requested
+        : Array.isArray(requested)
+          ? (requested.find((value) => typeof value === "string") ?? null)
+          : null;
+    redirect(safeNextPath(returnPath));
   }
 
   const confirmed = params.confirmed === "1";

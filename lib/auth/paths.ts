@@ -10,11 +10,14 @@ const forgotPasswordPath = "/forgot-password";
 const resetPasswordPath = "/reset-password";
 const recoveryErrorPath = "/forgot-password?error=expired";
 
+const normalizedPath = (pathname: string) => {
+  return pathname.length > 1 && pathname.endsWith("/")
+    ? pathname.slice(0, -1)
+    : pathname;
+};
+
 const authPage = (pathname: string) => {
-  const path =
-    pathname.length > 1 && pathname.endsWith("/")
-      ? pathname.slice(0, -1)
-      : pathname;
+  const path = normalizedPath(pathname);
 
   return (
     path === "/login" ||
@@ -114,6 +117,7 @@ export {
   confirmErrorPath,
   expiredResetMessage,
   forgotPasswordPath,
+  normalizedPath,
   pageReturnPath,
   recoveryErrorPath,
   resetPasswordPath,
