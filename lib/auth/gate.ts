@@ -1,7 +1,11 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { normalizedPath, safeNextPath, signInPath } from "@/lib/auth/paths";
+import {
+  normalizedPath,
+  signedInDestination,
+  signInPath,
+} from "@/lib/auth/paths";
 import { signedInUser } from "@/lib/auth/session";
 
 const requiresSession = (pathname: string) => {
@@ -31,10 +35,10 @@ const gateRequest = async (request: NextRequest) => {
     (pathname === "/login" || pathname === "/signup") &&
     (await signedInUser(request.headers))
   ) {
-    const destination =
-      pathname === "/signup"
-        ? "/"
-        : safeNextPath(request.nextUrl.searchParams.get("next"));
+    const destination = signedInDestination(
+      pathname,
+      request.nextUrl.searchParams.get("next"),
+    );
 
     return NextResponse.redirect(new URL(destination, request.url));
   }

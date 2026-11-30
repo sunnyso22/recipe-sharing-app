@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { type ReactNode, Suspense } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { signInPath } from "@/lib/auth/paths";
+import { pathWithQuery, signInPath } from "@/lib/auth/paths";
 import { cn } from "@/lib/utils";
 
 const SignInLink = ({ href = "/login" }: { href?: string }) => {
@@ -15,13 +16,25 @@ const SignInLink = ({ href = "/login" }: { href?: string }) => {
   );
 };
 
-const CurrentSignInLink = () => {
+const useSignInHref = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const query = searchParams.toString();
-  const here = query.length > 0 ? `${pathname}?${query}` : pathname;
 
-  return <SignInLink href={signInPath(here)} />;
+  return signInPath(pathWithQuery(pathname, searchParams.toString()));
 };
 
-export { CurrentSignInLink, SignInLink };
+const CurrentSignInLink = () => {
+  return <SignInLink href={useSignInHref()} />;
+};
+
+const HeaderSignIn = ({ account }: { account: ReactNode }) => {
+  const href = useSignInHref();
+
+  return (
+    <Suspense fallback={<SignInLink href={href} />}>
+      {account}
+    </Suspense>
+  );
+};
+
+export { CurrentSignInLink, HeaderSignIn, SignInLink };

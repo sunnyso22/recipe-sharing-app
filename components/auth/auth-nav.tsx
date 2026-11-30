@@ -2,7 +2,7 @@ import { CurrentSignInLink } from "@/components/auth/sign-in-link";
 import { UserMenu } from "@/components/auth/user-menu";
 import { getAuthUser } from "@/lib/auth/session";
 
-const AuthNav = async () => {
+const HeaderAccount = async () => {
   const user = await getAuthUser();
 
   if (!user) {
@@ -12,4 +12,4 @@ const AuthNav = async () => {
   return <UserMenu name={user.name} />;
 };
 
-export { AuthNav };
+export { HeaderAccount };

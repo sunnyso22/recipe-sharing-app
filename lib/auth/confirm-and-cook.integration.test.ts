@@ -188,6 +188,7 @@ describe("confirm and cook", () => {
     const signupPage = await import("@/app/signup/page");
     const forgotPage = await import("@/app/forgot-password/page");
     const header = await import("@/components/auth/auth-nav");
+    const signInLink = await import("@/components/auth/sign-in-link");
 
     return {
       ...actions,
@@ -214,7 +215,8 @@ describe("confirm and cook", () => {
       LoginForm: loginPage.LoginForm,
       SignupForm: signupPage.SignupForm,
       ForgotPasswordRequest: forgotPage.ForgotPasswordRequest,
-      AuthNav: header.AuthNav,
+      HeaderAccount: header.HeaderAccount,
+      HeaderSignIn: signInLink.HeaderSignIn,
     };
   };
 
@@ -2165,17 +2167,27 @@ describe("confirm and cook", () => {
       );
     };
 
+    const linkHref = (element: unknown) => {
+      const node = element as { props?: { href?: string } };
+      assert.equal(viewName(element), "SignInLink");
+      return new URL(String(node.props?.href), "http://localhost:3000");
+    };
+
     const headerLink = async () => {
-      const nav = await app.AuthNav();
-      assert.equal(viewName(nav), "CurrentSignInLink");
-      const link = (
-        nav as {
-          type: (props: unknown) => { props?: { href?: string } };
-          props?: unknown;
-        }
-      ).type((nav as { props?: unknown }).props);
-      assert.equal(viewName(link), "SignInLink");
-      return new URL(String(link.props?.href), "http://localhost:3000");
+      const shell = app.HeaderSignIn({ account: null }) as {
+        props?: { fallback?: unknown };
+      };
+      const loading = linkHref(shell.props?.fallback);
+      const settled = await app.HeaderAccount();
+      assert.equal(viewName(settled), "CurrentSignInLink");
+      const ready = linkHref(
+        (settled as { type: (props: unknown) => unknown }).type(
+          (settled as { props?: unknown }).props,
+        ),
+      );
+      assert.equal(ready.pathname, loading.pathname);
+      assert.equal(ready.search, loading.search);
+      return ready;
     };
 
     const signInTo = async (href: URL) => {
@@ -2234,7 +2246,7 @@ describe("confirm and cook", () => {
         formData({ email, password: "longpass" }),
       ),
     );
-    const signedInHeader = (await app.AuthNav()) as {
+    const signedInHeader = (await app.HeaderAccount()) as {
       props?: { name?: string };
     };
     assert.equal(viewName(signedInHeader), "UserMenu");

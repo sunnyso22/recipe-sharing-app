@@ -77,6 +77,18 @@ const safeNextPath = (value: string | null) => {
   return `${url.pathname}${url.search}${url.hash}`;
 };
 
+const pathWithQuery = (pathname: string, query: string) => {
+  return query.length > 0 ? `${pathname}?${query}` : pathname;
+};
+
+const signedInDestination = (pathname: string, returnPath: string | null) => {
+  if (normalizedPath(pathname) === "/signup") {
+    return "/";
+  }
+
+  return safeNextPath(returnPath);
+};
+
 const pageReturnPath = (
   pathname: string,
   params: Record<string, string | string[] | undefined>,
@@ -91,8 +103,7 @@ const pageReturnPath = (
     }
   }
 
-  const query = search.toString();
-  return query.length > 0 ? `${pathname}?${query}` : pathname;
+  return pathWithQuery(pathname, search.toString());
 };
 
 const signInPath = (returnPath: string) => {
@@ -117,8 +128,10 @@ export {
   forgotPasswordPath,
   normalizedPath,
   pageReturnPath,
+  pathWithQuery,
   recoveryErrorPath,
   resetPasswordPath,
   safeNextPath,
+  signedInDestination,
   signInPath,
 };
