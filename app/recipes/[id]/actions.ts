@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 
 import { setRecipeBookmark, setRecipeLike } from "@/db/queries/engagement";
 import { deleteRecipe } from "@/db/queries/recipes";
-import { safeNextPath } from "@/lib/auth/paths";
 import { getAuthUser, requireAuthUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
@@ -40,9 +39,7 @@ const deleteRecipeAction = async (
   }
 
   revalidateRecipe(recipeId);
-
-  const next = formData.get("next");
-  redirect(typeof next === "string" ? safeNextPath(next) : "/recipes");
+  redirect("/cookbook");
 };
 
 type EngagementState = {

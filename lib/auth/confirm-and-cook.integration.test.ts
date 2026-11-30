@@ -175,6 +175,7 @@ describe("confirm and cook", () => {
     const mailbox = await import("@/lib/mail/mailbox");
     const gate = await import("@/lib/auth/gate");
     const cookbook = await import("@/app/cookbook/page");
+    const recipePage = await import("@/app/recipes/[id]/page");
     const bookmarks = await import("@/app/bookmarks/page");
     const settingsPage = await import("@/app/settings/page");
     const newRecipe = await import("@/app/recipes/new/page");
@@ -198,6 +199,7 @@ describe("confirm and cook", () => {
       ...mailbox,
       ...gate,
       CookbookList: cookbook.CookbookList,
+      RecipeActions: recipePage.RecipeActions,
       BookmarkList: bookmarks.BookmarkList,
       SettingsForms: settingsPage.SettingsForms,
       NewRecipeForm: newRecipe.NewRecipeForm,
@@ -806,6 +808,13 @@ describe("confirm and cook", () => {
 
     useBrowser("visitor");
     assert.equal(await app.getAuthUser(), null);
+    assert.ok(await app.getRecipeByParam(String(recipeId)));
+    assert.equal(
+      await app.RecipeActions({
+        params: Promise.resolve({ id: String(recipeId) }),
+      }),
+      null,
+    );
     assert.equal(
       (await app.getRecipeEngagement(recipeId)).likeCount,
       0,
@@ -860,17 +869,38 @@ describe("confirm and cook", () => {
     assert.equal(edited.path, `/recipes/${recipeId}`);
     assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Stew");
 
+    useBrowser("visitor");
+    const signedOutDelete = await app.deleteRecipeAction(
+      { message: "" },
+      formData({ recipeId: String(recipeId), next: "/recipes?q=soup" }),
+    );
+    assert.equal(signedOutDelete.message, "This recipe could not be deleted.");
+    assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Stew");
+
     useBrowser("one");
     await app.setRecipeLikeAction(recipeId, false);
     assert.equal((await app.getRecipeEngagement(recipeId)).likeCount, 0);
     const removed = await redirected(() =>
       app.deleteRecipeAction(
         { message: "" },
-        formData({ recipeId: String(recipeId), next: "/cookbook" }),
+        formData({ recipeId: String(recipeId), next: "/recipes?q=soup" }),
       ),
     );
-    assert.equal(removed.path, "/cookbook");
+    const opened = new URL(removed.path ?? "", "http://localhost:3000");
+    assert.equal(opened.pathname, "/cookbook");
+    assert.equal(opened.search, "");
     assert.equal(await app.getRecipeByParam(String(recipeId)), null);
+    const cookbook = (await app.CookbookList({
+      searchParams: Promise.resolve({}),
+    })) as {
+      type: (props: unknown) => Promise<{ props: { children: unknown } }>;
+      props: unknown;
+    };
+    const emptyCookbook = await cookbook.type(cookbook.props);
+    assert.equal(
+      emptyCookbook.props.children,
+      "You have not added a recipe yet. Recipes you save while signed in show up here.",
+    );
 
     useBrowser("visitor");
     for (const pathname of [
