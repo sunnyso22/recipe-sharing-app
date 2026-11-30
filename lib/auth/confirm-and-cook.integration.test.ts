@@ -216,7 +216,7 @@ describe("confirm and cook", () => {
       ...resetPassword,
       ResetPasswordRequest: resetPage.ResetPasswordRequest,
       LoginForm: loginPage.LoginForm,
-      SignupForm: signupPage.default,
+      SignupForm: signupPage.SignupForm,
       ForgotPasswordRequest: forgotPage.ForgotPasswordRequest,
       AuthNav: header.AuthNav,
       HeaderAccount: header.HeaderAccount,

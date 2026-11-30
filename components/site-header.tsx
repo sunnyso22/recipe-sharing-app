@@ -1,7 +1,8 @@
 import { ChefHat } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
-import { HeaderAccount } from "@/components/auth/auth-nav";
+import { HeaderAccount, SignInLink } from "@/components/auth/auth-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { siteName } from "@/lib/site";
 
@@ -33,7 +34,9 @@ const SiteHeader = () => {
               {item.label}
             </Link>
           ))}
-          <HeaderAccount />
+          <Suspense fallback={<SignInLink />}>
+            <HeaderAccount />
+          </Suspense>
         </nav>
       </div>
     </header>
