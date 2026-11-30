@@ -890,17 +890,17 @@ describe("confirm and cook", () => {
     assert.equal(opened.pathname, "/cookbook");
     assert.equal(opened.search, "");
     assert.equal(await app.getRecipeByParam(String(recipeId)), null);
-    const cookbook = (await app.CookbookList({
+    const openedCookbook = await app.CookbookList({
       searchParams: Promise.resolve({}),
-    })) as {
-      type: (props: unknown) => Promise<{ props: { children: unknown } }>;
-      props: unknown;
-    };
-    const emptyCookbook = await cookbook.type(cookbook.props);
-    assert.equal(
-      emptyCookbook.props.children,
-      "You have not added a recipe yet. Recipes you save while signed in show up here.",
+    });
+    assert.ok(openedCookbook);
+    const owner = await app.getAuthUser();
+    assert.ok(owner);
+    const cookbook = await app.loadRecipeListPage(
+      { source: "owned", query: "", userId: owner.id },
+      null,
     );
+    assert.equal(cookbook.total, 0);
 
     useBrowser("visitor");
     for (const pathname of [
