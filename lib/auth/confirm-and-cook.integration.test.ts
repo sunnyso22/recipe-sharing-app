@@ -2183,15 +2183,15 @@ describe("confirm and cook", () => {
 
     const assertSignIn = (
       outcome: { kind: string; path: string | null },
-      next: string,
+      returnPath: string,
     ) => {
       assert.equal(outcome.kind, "redirect");
       const url = new URL(outcome.path ?? "", "http://localhost:3000");
       assert.equal(url.pathname, "/login");
-      assert.equal(url.searchParams.get("next"), next);
+      assert.equal(url.searchParams.get("next"), returnPath);
     };
 
-    const formTitle = (result: unknown) => {
+    const editForm = (result: unknown) => {
       const element = result as {
         props?: { defaultValues?: { title?: string }; submitLabel?: string };
       };
@@ -2207,18 +2207,18 @@ describe("confirm and cook", () => {
     assertSignIn(await visit(String(foreignId)), foreignPath);
     assertSignIn(await visit(String(recipeId), { q: "soup" }), `${editPath}?q=soup`);
 
-    const comeBack = async (next: string) => {
+    const comeBack = async (returnPath: string) => {
       const signedIn = await redirected(() =>
         app.signInAction(
           app.initialAuthFormState,
           formData({
             email: ownerEmail,
             password: "longpass",
-            next,
+            next: returnPath,
           }),
         ),
       );
-      assert.equal(signedIn.path, next);
+      assert.equal(signedIn.path, returnPath);
       assert.equal((await app.getAuthUser())?.email, ownerEmail);
     };
 
@@ -2249,7 +2249,7 @@ describe("confirm and cook", () => {
         formData({ email: ownerEmail, password: "longpass" }),
       ),
     );
-    const owned = formTitle((await visit(String(recipeId))).result);
+    const owned = editForm((await visit(String(recipeId))).result);
     assert.equal(owned.title, "Soup");
     assert.equal(owned.submitLabel, "Update recipe");
     await redirected(() => app.signOutAction());
@@ -2264,7 +2264,7 @@ describe("confirm and cook", () => {
     assert.equal((await app.getRecipeByParam(String(recipeId)))?.title, "Soup");
 
     await comeBack(editPath);
-    assert.equal(formTitle((await visit(String(recipeId))).result).title, "Soup");
+    assert.equal(editForm((await visit(String(recipeId))).result).title, "Soup");
 
     const failed = await app.updateRecipeAction(
       999999,
