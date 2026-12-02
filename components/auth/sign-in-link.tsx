@@ -8,11 +8,22 @@ import { buttonVariants } from "@/components/ui/button";
 import { pathWithQuery, signInPath } from "@/lib/auth/paths";
 import { cn } from "@/lib/utils";
 
-const SignInLink = ({ href = "/login" }: { href?: string }) => {
+const signInButtonClass = cn(buttonVariants(), "ml-1");
+
+const SignInLink = ({ href }: { href: string }) => {
   return (
-    <Link href={href} className={cn(buttonVariants(), "ml-1")}>
+    <Link href={href} className={signInButtonClass}>
       Sign in
     </Link>
+  );
+};
+
+const SignInHold = () => {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(signInButtonClass, "animate-pulse")}
+    />
   );
 };
 
@@ -37,4 +48,4 @@ const HeaderSignIn = ({ account }: { account: ReactNode }) => {
   );
 };
 
-export { CurrentSignInLink, HeaderSignIn, SignInLink };
+export { CurrentSignInLink, HeaderSignIn, SignInHold, SignInLink };
