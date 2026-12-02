@@ -8,7 +8,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { pathWithQuery, signInPath } from "@/lib/auth/paths";
 import { cn } from "@/lib/utils";
 
-const signInButtonClass = cn(buttonVariants(), "ml-1");
+const signInButtonClass = cn(
+  buttonVariants(),
+  "ml-1 min-w-[calc(7ch_+_1.5rem)]",
+);
 
 const SignInLink = ({ href }: { href: string }) => {
   return (
@@ -18,7 +21,7 @@ const SignInLink = ({ href }: { href: string }) => {
   );
 };
 
-const SignInHold = () => {
+const SignInStandIn = () => {
   return (
     <span
       aria-hidden="true"
@@ -48,4 +51,4 @@ const HeaderSignIn = ({ account }: { account: ReactNode }) => {
   );
 };
 
-export { CurrentSignInLink, HeaderSignIn, SignInHold, SignInLink };
+export { CurrentSignInLink, HeaderSignIn, SignInLink, SignInStandIn };

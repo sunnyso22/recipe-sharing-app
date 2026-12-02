@@ -155,10 +155,10 @@ const signInFromForm = async (html: string) => {
   const data = new FormData();
   data.set("email", "ada@example.com");
   data.set("password", "longpass");
-  const next = hiddenField(html, "next");
+  const returnPath = hiddenField(html, "next");
 
-  if (next !== null) {
-    data.set("next", next);
+  if (returnPath !== null) {
+    data.set("next", returnPath);
   }
 
   try {
@@ -175,6 +175,26 @@ const signInFromForm = async (html: string) => {
 
   assert.fail("signing in did not open a page");
 };
+
+const signInFromHeader = async () => {
+  const href = signInHref(signInSlot(await settledHeader()));
+  const form = await loginFormHtml(href);
+  const returnPath = hiddenField(form, "next");
+
+  return {
+    href,
+    returnPath,
+    opened: await signInFromForm(form),
+  };
+};
+
+const pagesWithoutAReturnPath = [
+  { pathname: "/", search: "" },
+  { pathname: "/login", search: "" },
+  { pathname: "/signup", search: "" },
+  { pathname: "/forgot-password", search: "" },
+  { pathname: "/reset-password", search: "token=abc" },
+];
 
 describe("header Sign in", () => {
   beforeEach(() => {
@@ -219,13 +239,7 @@ describe("header Sign in", () => {
   test("home, sign-in, sign-up, forgot password, and reset password open sign-in with no return path", async () => {
     sessionLoading = false;
 
-    for (const current of [
-      { pathname: "/", search: "" },
-      { pathname: "/login", search: "" },
-      { pathname: "/signup", search: "" },
-      { pathname: "/forgot-password", search: "" },
-      { pathname: "/reset-password", search: "token=abc" },
-    ]) {
+    for (const current of pagesWithoutAReturnPath) {
       page.pathname = current.pathname;
       page.search = current.search;
       assert.equal(signInHref(signInSlot(await settledHeader())), "/login");
@@ -252,12 +266,10 @@ describe("header Sign in", () => {
     page.search = "q=soup";
     sessionLoading = false;
 
-    const href = signInHref(signInSlot(await settledHeader()));
+    const { href, returnPath, opened } = await signInFromHeader();
     assert.equal(href, "/login?next=%2Fcookbook%3Fq%3Dsoup");
-
-    const form = await loginFormHtml(href);
-    assert.equal(hiddenField(form, "next"), "/cookbook?q=soup");
-    assert.equal(await signInFromForm(form), "/cookbook?q=soup");
+    assert.equal(returnPath, "/cookbook?q=soup");
+    assert.equal(opened, "/cookbook?q=soup");
   });
 
   test("signing in from a public recipe opens that recipe", async () => {
@@ -265,33 +277,23 @@ describe("header Sign in", () => {
     page.search = "";
     sessionLoading = false;
 
-    const href = signInHref(signInSlot(await settledHeader()));
+    const { href, returnPath, opened } = await signInFromHeader();
     assert.equal(href, "/login?next=%2Frecipes%2F42");
-
-    const form = await loginFormHtml(href);
-    assert.equal(hiddenField(form, "next"), "/recipes/42");
-    assert.equal(await signInFromForm(form), "/recipes/42");
+    assert.equal(returnPath, "/recipes/42");
+    assert.equal(opened, "/recipes/42");
   });
 
-  test("signing in from home or an account page opens home", async () => {
+  test("signing in from home, sign-in, sign-up, forgot password, or reset password opens home", async () => {
     sessionLoading = false;
 
-    for (const current of [
-      { pathname: "/", search: "" },
-      { pathname: "/login", search: "" },
-      { pathname: "/signup", search: "" },
-      { pathname: "/forgot-password", search: "" },
-      { pathname: "/reset-password", search: "token=abc" },
-    ]) {
+    for (const current of pagesWithoutAReturnPath) {
       page.pathname = current.pathname;
       page.search = current.search;
 
-      const href = signInHref(signInSlot(await settledHeader()));
+      const { href, returnPath, opened } = await signInFromHeader();
       assert.equal(href, "/login");
-
-      const form = await loginFormHtml(href);
-      assert.equal(hiddenField(form, "next"), null);
-      assert.equal(await signInFromForm(form), "/");
+      assert.equal(returnPath, null);
+      assert.equal(opened, "/");
     }
   });
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { HeaderAccount } from "@/components/auth/auth-nav";
-import { HeaderSignIn, SignInHold } from "@/components/auth/sign-in-link";
+import { HeaderSignIn, SignInStandIn } from "@/components/auth/sign-in-link";
 import { buttonVariants } from "@/components/ui/button";
 import { siteName } from "@/lib/site";
 
@@ -35,7 +35,7 @@ const SiteHeader = () => {
               {item.label}
             </Link>
           ))}
-          <Suspense fallback={<SignInHold />}>
+          <Suspense fallback={<SignInStandIn />}>
             <HeaderSignIn account={<HeaderAccount />} />
           </Suspense>
         </nav>
