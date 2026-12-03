@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { gateRequest } from "@/lib/auth/gate";
+import { gateRequest } from "@/lib/auth/session";
 
 const proxy = async (request: NextRequest) => {
   return gateRequest(request);
