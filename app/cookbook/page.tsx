@@ -4,8 +4,7 @@ import Link from "next/link";
 import { RecipeCatalog } from "@/components/recipes/recipe-catalog";
 import { RecipeGrid } from "@/components/recipes/recipe-grid";
 import { buttonVariants } from "@/components/ui/button";
-import { pageReturnPath } from "@/lib/auth/paths";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Cookbook",
@@ -16,8 +15,7 @@ const CookbookList = async ({
 }: {
   searchParams: PageProps<"/cookbook">["searchParams"];
 }) => {
-  const params = await searchParams;
-  const user = await requireAuthUser(pageReturnPath("/cookbook", params));
+  const user = await requireSignedInUser("/cookbook", await searchParams);
 
   return (
     <RecipeGrid
