@@ -17,8 +17,6 @@ import {
   signInHref,
 } from "@/lib/auth/policy";
 
-type AuthUser = SignedInUser;
-
 type RequireSignedOut = {
   (page: "/signup"): Promise<void>;
   (
@@ -31,12 +29,6 @@ const lookupSession: SessionLookup = (requestHeaders) => {
   return auth.api.getSession({
     headers: requestHeaders,
   });
-};
-
-const signedInUser = (
-  requestHeaders: Headers,
-): Promise<SignedInUser | null> => {
-  return resolveSignedInUser(requestHeaders, lookupSession);
 };
 
 const getSignedInUser = cache(async (): Promise<SignedInUser | null> => {
@@ -92,20 +84,10 @@ const gateRequest = async (request: NextRequest) => {
   return NextResponse.next();
 };
 
-// Legacy exports kept during the expand/migrate phases until #66.
-const getAuthUser = getSignedInUser;
-
-const requireAuthUser = (returnPath = "/") => {
-  return requireSignedInUser(returnPath);
-};
-
 export {
   gateRequest,
-  getAuthUser,
   getSignedInUser,
-  requireAuthUser,
   requireSignedInUser,
   requireSignedOut,
-  signedInUser,
 };
-export type { AuthUser, SignedInUser };
+export type { SignedInUser };
