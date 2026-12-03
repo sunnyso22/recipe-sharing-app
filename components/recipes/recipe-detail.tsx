@@ -16,8 +16,8 @@ import {
 import { getRecipeAuthorName } from "@/db/queries/accounts";
 import { getRecipeEngagement } from "@/db/queries/engagement";
 import { getRecipeByParam, type RecipeDetails } from "@/db/queries/recipes";
-import { pageReturnPath } from "@/lib/auth/paths";
-import { getAuthUser } from "@/lib/auth/session";
+import { returnPathFor } from "@/lib/auth/policy";
+import { getSignedInUser } from "@/lib/auth/session";
 import { initialsFromName } from "@/lib/names";
 
 const RecipeEngagementLoader = async ({
@@ -27,13 +27,13 @@ const RecipeEngagementLoader = async ({
   recipeId: number;
   searchParams: PageProps<"/recipes/[id]">["searchParams"];
 }) => {
-  const user = await getAuthUser();
+  const user = await getSignedInUser();
   const engagement = await getRecipeEngagement(recipeId, user?.id);
 
   return (
     <RecipeEngagement
       recipeId={recipeId}
-      returnPath={pageReturnPath(`/recipes/${recipeId}`, await searchParams)}
+      returnPath={returnPathFor(`/recipes/${recipeId}`, await searchParams)}
       likeCount={engagement.likeCount}
       liked={engagement.liked}
       bookmarked={engagement.bookmarked}
