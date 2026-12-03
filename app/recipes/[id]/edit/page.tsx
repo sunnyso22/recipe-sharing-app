@@ -9,8 +9,7 @@ import {
   RecipeFormSkeleton,
 } from "@/components/recipes/recipe-form";
 import { type RecipeDetails } from "@/db/queries/recipes";
-import { pageReturnPath } from "@/lib/auth/paths";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import { getManageableRecipe } from "@/lib/recipes/access";
 import {
@@ -75,8 +74,7 @@ const EditRecipeForm = async ({
   searchParams: PageProps<"/recipes/[id]/edit">["searchParams"];
 }) => {
   const { id } = await params;
-  const query = await searchParams;
-  await requireAuthUser(pageReturnPath(`/recipes/${id}/edit`, query));
+  await requireSignedInUser(`/recipes/${id}/edit`, searchParams);
   const recipe = await getManageableRecipe(id);
 
   if (!recipe) {

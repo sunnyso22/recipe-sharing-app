@@ -27,7 +27,7 @@ import {
   initialAuthFormState,
   passwordHint,
 } from "@/lib/auth/form";
-import { forgotPasswordPath } from "@/lib/auth/paths";
+import { forgotPasswordPath } from "@/lib/auth/policy";
 
 const AuthForm = ({
   mode,

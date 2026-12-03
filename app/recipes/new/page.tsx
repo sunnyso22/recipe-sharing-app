@@ -6,8 +6,7 @@ import {
   RecipeForm,
   RecipeFormSkeleton,
 } from "@/components/recipes/recipe-form";
-import { pageReturnPath } from "@/lib/auth/paths";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Add recipe",
@@ -18,8 +17,7 @@ const NewRecipeForm = async ({
 }: {
   searchParams: PageProps<"/recipes/new">["searchParams"];
 }) => {
-  const params = await searchParams;
-  await requireAuthUser(pageReturnPath("/recipes/new", params));
+  await requireSignedInUser("/recipes/new", searchParams);
 
   return <RecipeForm />;
 };

@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth/auth";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 import { readFormString } from "@/lib/forms";
 import {
   passwordFormSchema,
@@ -23,7 +23,7 @@ const updateNameAction = async (
   _state: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> => {
-  await requireAuthUser("/settings");
+  await requireSignedInUser("/settings");
 
   const values = { name: readFormString(formData, "name") };
   const parsed = profileFormSchema.safeParse(values);
@@ -52,7 +52,7 @@ const updatePasswordAction = async (
   _state: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> => {
-  await requireAuthUser("/settings");
+  await requireSignedInUser("/settings");
 
   const values = {
     currentPassword: readFormString(formData, "currentPassword"),
@@ -85,7 +85,7 @@ const deleteAccountAction = async (
   _state: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> => {
-  await requireAuthUser("/settings");
+  await requireSignedInUser("/settings");
   const password = readFormString(formData, "password");
 
   if (password.length === 0) {

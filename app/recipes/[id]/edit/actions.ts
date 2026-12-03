@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { updateRecipe } from "@/db/queries/recipes";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import {
   recipeFormError,
@@ -18,7 +18,7 @@ const updateRecipeAction = async (
   _state: RecipeFormState,
   input: RecipeFormValues,
 ): Promise<RecipeFormState> => {
-  const user = await requireAuthUser(`/recipes/${recipeId}/edit`);
+  const user = await requireSignedInUser(`/recipes/${recipeId}/edit`);
 
   if (parseRecipeId(String(recipeId)) === null) {
     return { message: "This recipe could not be updated." };

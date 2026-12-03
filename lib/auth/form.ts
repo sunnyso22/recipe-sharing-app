@@ -161,28 +161,7 @@ const invalidAuthFields = (
   );
 };
 
-const authErrorMessage = (message: string) => {
-  if (message === "Invalid login credentials") {
-    return "Email or password is incorrect.";
-  }
-
-  if (message === "Email not confirmed") {
-    return "Confirm your email before signing in.";
-  }
-
-  if (message.toLowerCase().includes("rate limit")) {
-    return "Too many attempts. Wait a little and try again.";
-  }
-
-  if (message.toLowerCase().includes("different from the old password")) {
-    return "Choose a password that is different from the current one.";
-  }
-
-  return "Something went wrong. Try again.";
-};
-
 export {
-  authErrorMessage,
   authFormError,
   authFormValuesForClient,
   displayNameSchema,

@@ -2,8 +2,7 @@ import { Suspense } from "react";
 
 import { PageMain } from "@/components/page-main";
 import { SettingsTabs } from "@/components/settings/account-settings";
-import { pageReturnPath } from "@/lib/auth/paths";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Settings",
@@ -14,8 +13,7 @@ const SettingsForms = async ({
 }: {
   searchParams: PageProps<"/settings">["searchParams"];
 }) => {
-  const params = await searchParams;
-  const user = await requireAuthUser(pageReturnPath("/settings", params));
+  const user = await requireSignedInUser("/settings", searchParams);
 
   return <SettingsTabs name={user.name} email={user.email} />;
 };

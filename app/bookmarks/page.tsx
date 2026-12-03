@@ -1,7 +1,6 @@
 import { RecipeCatalog } from "@/components/recipes/recipe-catalog";
 import { RecipeGrid } from "@/components/recipes/recipe-grid";
-import { pageReturnPath } from "@/lib/auth/paths";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Bookmarks",
@@ -12,8 +11,7 @@ const BookmarkList = async ({
 }: {
   searchParams: PageProps<"/bookmarks">["searchParams"];
 }) => {
-  const params = await searchParams;
-  const user = await requireAuthUser(pageReturnPath("/bookmarks", params));
+  const user = await requireSignedInUser("/bookmarks", searchParams);
 
   return (
     <RecipeGrid

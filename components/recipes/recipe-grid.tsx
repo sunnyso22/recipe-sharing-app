@@ -14,7 +14,7 @@ import {
   loadRecipeListPage,
   type RecipeListScope,
 } from "@/db/queries/recipes";
-import { getAuthUser } from "@/lib/auth/session";
+import { getSignedInUser } from "@/lib/auth/session";
 import { readSearchQuery } from "@/lib/recipes";
 import {
   readRecipePage,
@@ -54,7 +54,7 @@ const RecipeGrid = async ({
     loadRecipeListPage({ source, query, userId }, page),
     page === null || userId
       ? Promise.resolve(userId)
-      : getAuthUser().then((user) => user?.id),
+      : getSignedInUser().then((user) => user?.id),
   ]);
   const view = recipeListView(loaded.total, requested);
   const emptyCopy = query

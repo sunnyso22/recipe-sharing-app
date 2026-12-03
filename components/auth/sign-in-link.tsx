@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { pathWithQuery, signInPath } from "@/lib/auth/paths";
+import { signInHref } from "@/lib/auth/policy";
 import { cn } from "@/lib/utils";
 
 const signInButtonClass = cn(
@@ -34,7 +34,7 @@ const useSignInHref = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  return signInPath(pathWithQuery(pathname, searchParams.toString()));
+  return signInHref(pathname, searchParams);
 };
 
 const CurrentSignInLink = () => {
