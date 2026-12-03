@@ -14,7 +14,7 @@ import {
   signInFormSchema,
   signUpFormSchema,
 } from "@/lib/auth/form";
-import { safeNextPath } from "@/lib/auth/paths";
+import { safeReturnPath } from "@/lib/auth/policy";
 
 const checkYourEmail =
   "Check your email for a link to confirm it and sign in.";
@@ -52,7 +52,7 @@ const signInAction = async (
   }
 
   const next = formData.get("next");
-  redirect(typeof next === "string" ? safeNextPath(next) : "/");
+  redirect(safeReturnPath(typeof next === "string" ? next : null));
 };
 
 const signUpAction = async (

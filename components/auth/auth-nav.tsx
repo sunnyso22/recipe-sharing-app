@@ -1,9 +1,9 @@
 import { CurrentSignInLink } from "@/components/auth/sign-in-link";
 import { UserMenu } from "@/components/auth/user-menu";
-import { getAuthUser } from "@/lib/auth/session";
+import { getSignedInUser } from "@/lib/auth/session";
 
 const HeaderAccount = async () => {
-  const user = await getAuthUser();
+  const user = await getSignedInUser();
 
   if (!user) {
     return <CurrentSignInLink />;
