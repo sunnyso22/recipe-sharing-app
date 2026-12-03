@@ -12,7 +12,7 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import { expiredResetMessage } from "@/lib/auth/paths";
+import { expiredResetMessage } from "@/lib/auth/policy";
 import { liveReset } from "@/lib/auth/reset-record";
 
 export const metadata = {

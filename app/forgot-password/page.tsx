@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AuthFormFallback } from "@/components/auth/auth-form";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { PageMain } from "@/components/page-main";
-import { expiredResetMessage } from "@/lib/auth/paths";
+import { expiredResetMessage } from "@/lib/auth/policy";
 
 export const metadata = {
   title: "Reset password",

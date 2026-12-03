@@ -11,7 +11,7 @@ import {
   readAuthFormValues,
   resetPasswordSchema,
 } from "@/lib/auth/form";
-import { expiredResetMessage } from "@/lib/auth/paths";
+import { expiredResetMessage } from "@/lib/auth/policy";
 import { liveReset } from "@/lib/auth/reset-record";
 import { readFormString } from "@/lib/forms";
 
