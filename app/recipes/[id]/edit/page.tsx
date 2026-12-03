@@ -74,7 +74,7 @@ const EditRecipeForm = async ({
   searchParams: PageProps<"/recipes/[id]/edit">["searchParams"];
 }) => {
   const { id } = await params;
-  await requireSignedInUser(`/recipes/${id}/edit`, await searchParams);
+  await requireSignedInUser(`/recipes/${id}/edit`, searchParams);
   const recipe = await getManageableRecipe(id);
 
   if (!recipe) {

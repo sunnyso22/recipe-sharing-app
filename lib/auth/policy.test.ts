@@ -21,9 +21,12 @@ describe("safeReturnPath", () => {
     );
   });
 
-  test("sends missing, empty, or outside-Cookery addresses home", () => {
+  test("sends missing, empty, non-string, or outside-Cookery addresses home", () => {
     expect(safeReturnPath(null)).toBe("/");
     expect(safeReturnPath(undefined)).toBe("/");
+    expect(safeReturnPath(123)).toBe("/");
+    expect(safeReturnPath({})).toBe("/");
+    expect(safeReturnPath(["/cookbook"])).toBe("/");
     expect(safeReturnPath("")).toBe("/");
     expect(safeReturnPath("   ")).toBe("/");
     expect(safeReturnPath("https://evil.example/steal")).toBe("/");
@@ -459,18 +462,46 @@ describe("decideGate", () => {
     });
 
     const missingSessionLookup: SessionLookup = async () => null;
-    const revoked = await decideGate(
+    const missingSession = await decideGate(
       {
         pathname: "/bookmarks",
         search: "?q=cake",
-        headers: new Headers({ cookie: "session=revoked" }),
+        headers: new Headers({ cookie: "session=unknown" }),
         hasCookie: true,
       },
       missingSessionLookup,
     );
-    expect(revoked).toEqual({
+    expect(missingSession).toEqual({
       action: "redirect",
       location: "/login?next=%2Fbookmarks%3Fq%3Dcake",
+    });
+
+    const newRecipeMissingSession = await decideGate(
+      {
+        pathname: "/recipes/new",
+        search: "?draft=1",
+        headers: new Headers({ cookie: "session=unknown" }),
+        hasCookie: true,
+      },
+      missingSessionLookup,
+    );
+    expect(newRecipeMissingSession).toEqual({
+      action: "redirect",
+      location: "/login?next=%2Frecipes%2Fnew%3Fdraft%3D1",
+    });
+
+    const editRecipeRejected = await decideGate(
+      {
+        pathname: "/recipes/42/edit",
+        search: "?from=cookbook",
+        headers: new Headers({ cookie: "session=bad" }),
+        hasCookie: true,
+      },
+      rejectedLookup,
+    );
+    expect(editRecipeRejected).toEqual({
+      action: "redirect",
+      location: "/login?next=%2Frecipes%2F42%2Fedit%3Ffrom%3Dcookbook",
     });
   });
 

@@ -15,7 +15,7 @@ const CookbookList = async ({
 }: {
   searchParams: PageProps<"/cookbook">["searchParams"];
 }) => {
-  const user = await requireSignedInUser("/cookbook", await searchParams);
+  const user = await requireSignedInUser("/cookbook", searchParams);
 
   return (
     <RecipeGrid

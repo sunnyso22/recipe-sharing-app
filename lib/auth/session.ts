@@ -17,11 +17,13 @@ import {
   signInHref,
 } from "@/lib/auth/policy";
 
+type AsyncReturnQuery = ReturnQuery | Promise<ReturnQuery>;
+
 type RequireSignedOut = {
   (page: "/signup"): Promise<void>;
   (
     page: "/login",
-    searchParams?: ReturnQuery | null,
+    searchParams?: AsyncReturnQuery | null,
   ): Promise<string | undefined>;
 };
 
@@ -41,12 +43,13 @@ const getSignedInUser = cache(async (): Promise<SignedInUser | null> => {
 
 const requireSignedInUser = async (
   returnPath: string,
-  searchParams?: ReturnQuery | null,
+  searchParams?: AsyncReturnQuery | null,
 ): Promise<SignedInUser> => {
   const user = await getSignedInUser();
 
   if (!user) {
-    redirect(signInHref(returnPath, searchParams));
+    const query = searchParams ? await searchParams : undefined;
+    redirect(signInHref(returnPath, query));
   }
 
   return user;
@@ -54,10 +57,11 @@ const requireSignedInUser = async (
 
 const requireSignedOut = (async (
   page: AuthPage,
-  searchParams?: ReturnQuery | null,
+  searchParams?: AsyncReturnQuery | null,
 ): Promise<string | undefined> => {
   const user = await getSignedInUser();
-  const decision = decideAuthPage(page, user, searchParams);
+  const query = searchParams ? await searchParams : undefined;
+  const decision = decideAuthPage(page, user, query);
 
   if (decision.action === "redirect") {
     redirect(decision.location);

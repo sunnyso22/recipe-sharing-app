@@ -17,7 +17,7 @@ const NewRecipeForm = async ({
 }: {
   searchParams: PageProps<"/recipes/new">["searchParams"];
 }) => {
-  await requireSignedInUser("/recipes/new", await searchParams);
+  await requireSignedInUser("/recipes/new", searchParams);
 
   return <RecipeForm />;
 };

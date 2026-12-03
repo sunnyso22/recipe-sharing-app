@@ -51,8 +51,7 @@ const signInAction = async (
     return authFormError(signInFailureMessage, {}, values);
   }
 
-  const next = formData.get("next");
-  redirect(safeReturnPath(typeof next === "string" ? next : null));
+  redirect(safeReturnPath(formData.get("next")));
 };
 
 const signUpAction = async (

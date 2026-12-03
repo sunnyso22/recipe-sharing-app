@@ -13,7 +13,7 @@ const SettingsForms = async ({
 }: {
   searchParams: PageProps<"/settings">["searchParams"];
 }) => {
-  const user = await requireSignedInUser("/settings", await searchParams);
+  const user = await requireSignedInUser("/settings", searchParams);
 
   return <SettingsTabs name={user.name} email={user.email} />;
 };

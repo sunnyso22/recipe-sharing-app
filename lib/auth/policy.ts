@@ -45,6 +45,7 @@ const confirmedSignInMessage = "Email confirmed. Sign in to continue.";
 const expiredResetMessage =
   "That reset link is invalid or has expired. Request a new one.";
 const forgotPasswordPath = "/forgot-password";
+const localOrigin = "http://localhost";
 const maxReturnPathLength = 2048;
 
 const isQueryParamsLike = (query: ReturnQuery): query is QueryParamsLike => {
@@ -58,17 +59,17 @@ const isQueryParamsLike = (query: ReturnQuery): query is QueryParamsLike => {
   );
 };
 
-const serializeQuery = (query?: ReturnQuery | null): string => {
+const toSearchParams = (query?: ReturnQuery | null): URLSearchParams => {
   if (!query) {
-    return "";
+    return new URLSearchParams();
   }
 
   if (typeof query === "string") {
-    return query.startsWith("?") ? query.slice(1) : query;
+    return new URLSearchParams(query);
   }
 
   if (isQueryParamsLike(query)) {
-    return query.toString();
+    return new URLSearchParams(query.toString());
   }
 
   const search = new URLSearchParams();
@@ -85,7 +86,7 @@ const serializeQuery = (query?: ReturnQuery | null): string => {
     }
   }
 
-  return search.toString();
+  return search;
 };
 
 const normalizedPath = (pathname: string) => {
@@ -108,8 +109,31 @@ const hasControlChars = (value: string) => {
   return /[\u0000-\u001F\u007F]/.test(value);
 };
 
-const safeReturnPath = (value: string | null | undefined): string => {
-  if (!value || value.length > maxReturnPathLength || hasControlChars(value)) {
+const parseLocalUrl = (path: string): URL | null => {
+  try {
+    const parsed = new URL(path, localOrigin);
+
+    if (
+      parsed.origin !== localOrigin ||
+      parsed.username.length > 0 ||
+      parsed.password.length > 0
+    ) {
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+const safeReturnPath = (value: unknown): string => {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > maxReturnPathLength ||
+    hasControlChars(value)
+  ) {
     return "/";
   }
 
@@ -124,11 +148,9 @@ const safeReturnPath = (value: string | null | undefined): string => {
     return "/";
   }
 
-  let url: URL;
+  const url = parseLocalUrl(candidate);
 
-  try {
-    url = new URL(candidate, "http://localhost");
-  } catch {
+  if (!url) {
     return "/";
   }
 
@@ -143,9 +165,6 @@ const safeReturnPath = (value: string | null | undefined): string => {
   }
 
   if (
-    url.origin !== "http://localhost" ||
-    url.username.length > 0 ||
-    url.password.length > 0 ||
     !decodedPathname.startsWith("/") ||
     decodedPathname.startsWith("//") ||
     decodedPathname.includes("\\") ||
@@ -155,28 +174,13 @@ const safeReturnPath = (value: string | null | undefined): string => {
     return "/";
   }
 
-  let resolvedDecodedPathname: string;
-
-  try {
-    const resolvedDecoded = new URL(decodedPathname, "http://localhost");
-
-    if (
-      resolvedDecoded.origin !== "http://localhost" ||
-      resolvedDecoded.username.length > 0 ||
-      resolvedDecoded.password.length > 0
-    ) {
-      return "/";
-    }
-
-    resolvedDecodedPathname = resolvedDecoded.pathname;
-  } catch {
-    return "/";
-  }
+  const resolvedDecoded = parseLocalUrl(decodedPathname);
 
   if (
+    !resolvedDecoded ||
     isAuthPagePath(url.pathname) ||
     isAuthPagePath(decodedPathname) ||
-    isAuthPagePath(resolvedDecodedPathname)
+    isAuthPagePath(resolvedDecoded.pathname)
   ) {
     return "/";
   }
@@ -188,7 +192,7 @@ const returnPathFor = (
   pathname: string,
   query?: ReturnQuery | null,
 ): string => {
-  const serialized = serializeQuery(query);
+  const serialized = toSearchParams(query).toString();
   const combined =
     serialized.length > 0
       ? `${pathname}${pathname.includes("?") ? "&" : "?"}${serialized}`
@@ -204,7 +208,7 @@ const signInHref = (pathname: string, query?: ReturnQuery | null): string => {
     return "/login";
   }
 
-  const url = new URL("http://localhost/login");
+  const url = new URL("/login", localOrigin);
   url.searchParams.set("next", destination);
   return `${url.pathname}${url.search}`;
 };
@@ -237,30 +241,8 @@ const resolveSignedInUser = async (
   }
 };
 
-const extractNextParam = (query?: ReturnQuery | null): string | null => {
-  if (!query) {
-    return null;
-  }
-
-  if (typeof query === "string") {
-    return new URLSearchParams(query).get("next");
-  }
-
-  if (isQueryParamsLike(query)) {
-    return query.get("next");
-  }
-
-  const value = query.next;
-
-  if (typeof value === "string") {
-    return value;
-  }
-
-  if (Array.isArray(value)) {
-    return value.find((item): item is string => typeof item === "string") ?? null;
-  }
-
-  return null;
+const extractReturnPath = (query?: ReturnQuery | null): string | null => {
+  return toSearchParams(query).get("next");
 };
 
 const decideAuthPage = (
@@ -274,7 +256,7 @@ const decideAuthPage = (
       : { action: "render", returnPath: undefined };
   }
 
-  const requested = extractNextParam(query);
+  const requested = extractReturnPath(query);
 
   if (user) {
     return { action: "redirect", location: safeReturnPath(requested) };
@@ -306,14 +288,9 @@ const decideGate = async (
   const path = normalizedPath(input.pathname);
 
   if (requiresSession(path)) {
-    if (!input.hasCookie) {
-      return {
-        action: "redirect",
-        location: signInHref(path, input.search),
-      };
-    }
-
-    const user = await resolveSignedInUser(input.headers, lookupSession);
+    const user = input.hasCookie
+      ? await resolveSignedInUser(input.headers, lookupSession)
+      : null;
 
     if (!user) {
       return {

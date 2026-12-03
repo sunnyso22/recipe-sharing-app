@@ -11,7 +11,7 @@ const BookmarkList = async ({
 }: {
   searchParams: PageProps<"/bookmarks">["searchParams"];
 }) => {
-  const user = await requireSignedInUser("/bookmarks", await searchParams);
+  const user = await requireSignedInUser("/bookmarks", searchParams);
 
   return (
     <RecipeGrid

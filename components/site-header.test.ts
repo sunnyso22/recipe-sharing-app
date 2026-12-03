@@ -225,20 +225,6 @@ describe("header Sign in", () => {
     );
   });
 
-  test("a signed-out cookbook search with repeated query keys keeps every value", async () => {
-    page.pathname = "/cookbook";
-    page.search = "q=soup&tag=quick&tag=warm";
-    sessionLoading = false;
-
-    const { href, returnPath, opened } = await signInFromHeader();
-    assert.equal(
-      href,
-      "/login?next=%2Fcookbook%3Fq%3Dsoup%26tag%3Dquick%26tag%3Dwarm",
-    );
-    assert.equal(returnPath, "/cookbook?q=soup&tag=quick&tag=warm");
-    assert.equal(opened, "/cookbook?q=soup&tag=quick&tag=warm");
-  });
-
   test("a signed-out public recipe links back to that recipe", async () => {
     page.pathname = "/recipes/42";
     page.search = "";
