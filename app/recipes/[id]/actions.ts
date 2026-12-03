@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { setRecipeBookmark, setRecipeLike } from "@/db/queries/engagement";
 import { deleteRecipe } from "@/db/queries/recipes";
-import { getAuthUser, requireAuthUser } from "@/lib/auth/session";
+import { getSignedInUser, requireSignedInUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
 
@@ -22,7 +22,7 @@ const deleteRecipeAction = async (
     return { message: "This recipe could not be deleted." };
   }
 
-  const user = await getAuthUser();
+  const user = await getSignedInUser();
 
   if (!user) {
     return { message: "This recipe could not be deleted." };
@@ -67,7 +67,7 @@ const setEngagement = async (
     return { message: "This recipe could not be updated." };
   }
 
-  const user = await requireAuthUser(returnPath || `/recipes/${id}`);
+  const user = await requireSignedInUser(returnPath || `/recipes/${id}`);
 
   try {
     const saved = await save(id, user.id, active);
