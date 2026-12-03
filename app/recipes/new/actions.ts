@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { createRecipe } from "@/db/queries/recipes";
-import { requireAuthUser } from "@/lib/auth/session";
+import { requireSignedInUser } from "@/lib/auth/session";
 import {
   recipeFormError,
   recipeFormSchema,
@@ -16,7 +16,7 @@ const createRecipeAction = async (
   _state: RecipeFormState,
   input: RecipeFormValues,
 ): Promise<RecipeFormState> => {
-  const user = await requireAuthUser("/recipes/new");
+  const user = await requireSignedInUser("/recipes/new");
   const parsed = recipeFormSchema.safeParse(input);
 
   if (!parsed.success) {
