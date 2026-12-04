@@ -47,8 +47,9 @@ type RecipeTextPath = {
 const emptyRecipe: RecipeFormValues = {
   title: "",
   description: "",
+  servings: "",
+  cookTimeMinutes: "",
   ingredients: [emptyQuantity()],
-  seasonings: [emptyQuantity()],
   instructions: [emptyInstruction()],
 };
 
@@ -70,8 +71,9 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
   return {
     title: values.title,
     description: values.description,
+    servings: values.servings,
+    cookTimeMinutes: values.cookTimeMinutes,
     ingredients: values.ingredients.map((item) => ({ ...item })),
-    seasonings: values.seasonings.map((item) => ({ ...item })),
     instructions: values.instructions.map((item) => ({ ...item })),
   };
 };
@@ -101,17 +103,12 @@ const RecipeForm = ({
     control: form.control,
     name: "ingredients",
   });
-  const seasonings = useFieldArray({
-    control: form.control,
-    name: "seasonings",
-  });
   const instructions = useFieldArray({
     control: form.control,
     name: "instructions",
   });
   const listMessage =
     listErrorMessage(form.formState.errors.ingredients) ||
-    listErrorMessage(form.formState.errors.seasonings) ||
     listErrorMessage(form.formState.errors.instructions);
 
   return (
@@ -150,71 +147,56 @@ const RecipeForm = ({
                 fill
                 maxLength={DESCRIPTION_LIMIT}
               />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <RecipeTextField
+                  control={form.control}
+                  name="servings"
+                  label="Servings"
+                  placeholder="4"
+                  inputMode="numeric"
+                />
+                <RecipeTextField
+                  control={form.control}
+                  name="cookTimeMinutes"
+                  label="Cook time (minutes)"
+                  placeholder="30"
+                  inputMode="numeric"
+                />
+              </div>
             </FieldGroup>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <QuantityFields
-          title="Ingredients"
-          rows={ingredients.fields}
-          removeLabel="Remove ingredient"
-          onAdd={() => {
-            ingredients.append(emptyQuantity());
-          }}
-          onRemove={ingredients.remove}
-          renderName={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`ingredients.${index}.name`}
-              label="Name"
-              placeholder={index === 0 ? "Tomatoes" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-          renderQuantity={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`ingredients.${index}.quantity`}
-              label="Quantity"
-              placeholder={index === 0 ? "4" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-        />
-        <QuantityFields
-          title="Seasonings"
-          rows={seasonings.fields}
-          removeLabel="Remove seasoning"
-          onAdd={() => {
-            seasonings.append(emptyQuantity());
-          }}
-          onRemove={seasonings.remove}
-          renderName={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`seasonings.${index}.name`}
-              label="Name"
-              placeholder={index === 0 ? "Salt" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-          renderQuantity={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`seasonings.${index}.quantity`}
-              label="Quantity"
-              placeholder={index === 0 ? "1 tsp" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-        />
-      </div>
+      <QuantityFields
+        title="Ingredients"
+        rows={ingredients.fields}
+        removeLabel="Remove ingredient"
+        onAdd={() => {
+          ingredients.append(emptyQuantity());
+        }}
+        onRemove={ingredients.remove}
+        renderName={(index) => (
+          <RecipeTextField
+            control={form.control}
+            name={`ingredients.${index}.name`}
+            label="Name"
+            placeholder={index === 0 ? "Tomatoes" : undefined}
+            hideLabel
+            maxLength={255}
+          />
+        )}
+        renderQuantity={(index) => (
+          <RecipeTextField
+            control={form.control}
+            name={`ingredients.${index}.quantity`}
+            label="Quantity"
+            placeholder={index === 0 ? "4" : undefined}
+            hideLabel
+            maxLength={255}
+          />
+        )}
+      />
 
       <Card>
         <CardContent>
@@ -298,6 +280,7 @@ const RecipeTextField = ({
   multiline = false,
   fill = false,
   maxLength,
+  inputMode,
 }: {
   control: Control<RecipeFormValues>;
   name: RecipeTextPath;
@@ -307,6 +290,7 @@ const RecipeTextField = ({
   multiline?: boolean;
   fill?: boolean;
   maxLength?: number;
+  inputMode?: "numeric";
 }) => {
   return (
     <Controller
@@ -341,6 +325,7 @@ const RecipeTextField = ({
               aria-invalid={fieldState.invalid}
               placeholder={placeholder}
               maxLength={maxLength}
+              inputMode={inputMode}
             />
           )}
           {fieldState.invalid ? (
@@ -425,12 +410,13 @@ const RecipeFormSkeleton = () => {
         <div className="flex flex-col gap-4 lg:py-4">
           <div className="h-16 animate-pulse rounded-3xl bg-muted" />
           <div className="h-28 animate-pulse rounded-2xl bg-muted" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="h-9 animate-pulse rounded-3xl bg-muted" />
+            <div className="h-9 animate-pulse rounded-3xl bg-muted" />
+          </div>
         </div>
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
-        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
-      </div>
+      <div className="h-56 animate-pulse rounded-4xl bg-muted" />
       <div className="h-56 animate-pulse rounded-4xl bg-muted" />
     </div>
   );

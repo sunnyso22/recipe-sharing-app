@@ -55,3 +55,23 @@ _Avoid_: recipe list, bookmarks, my recipes
 **Display name**:
 The name of a user. Every user has one.
 _Avoid_: username, nickname, full name, email
+
+**Recipe**:
+A dish an owner records for other people to cook.
+_Avoid_: post, dish, meal
+
+**Ingredient**:
+A named item and the quantity a recipe uses.
+_Avoid_: seasoning, component
+
+**Servings**:
+The number of people a recipe is written for.
+_Avoid_: portions, yield, scale, batch size
+
+**Cook time**:
+The minutes a recipe takes to cook.
+_Avoid_: prep time, total time, active time, duration
+
+**Instruction**:
+One step for cooking a recipe.
+_Avoid_: direction, method

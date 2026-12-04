@@ -10,7 +10,6 @@ import {
   ingredientsTable,
   instructionsTable,
   recipesTable,
-  seasoningsTable,
 } from "@/db/schema";
 import { parseRecipeId } from "@/lib/recipes";
 
@@ -26,9 +25,6 @@ const getRecipe = cache((recipeId: number) => {
     where: { id: recipeId },
     with: {
       ingredients: {
-        orderBy: { id: "asc" },
-      },
-      seasonings: {
         orderBy: { id: "asc" },
       },
       instructions: {
@@ -58,9 +54,17 @@ type QuantityInput = {
 type NewRecipe = {
   title: string;
   description: string;
+  servings: string;
+  cookTimeMinutes: string;
   ingredients: QuantityInput[];
-  seasonings: QuantityInput[];
   instructions: { description: string }[];
+};
+
+const servingsAndCookTime = (recipe: NewRecipe) => {
+  return {
+    servings: Number(recipe.servings),
+    cookTimeMinutes: Number(recipe.cookTimeMinutes),
+  };
 };
 
 type RecipeTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -82,10 +86,6 @@ const insertRecipeChildren = async (
     .insert(ingredientsTable)
     .values(quantityRows(recipeId, recipe.ingredients));
 
-  await tx
-    .insert(seasoningsTable)
-    .values(quantityRows(recipeId, recipe.seasonings));
-
   await tx.insert(instructionsTable).values(
     recipe.instructions.map((instruction, index) => ({
       recipeId,
@@ -103,9 +103,6 @@ const clearRecipeChildren = async (
     .delete(ingredientsTable)
     .where(eq(ingredientsTable.recipeId, recipeId));
   await tx
-    .delete(seasoningsTable)
-    .where(eq(seasoningsTable.recipeId, recipeId));
-  await tx
     .delete(instructionsTable)
     .where(eq(instructionsTable.recipeId, recipeId));
 };
@@ -118,6 +115,7 @@ const createRecipe = (userId: string, recipe: NewRecipe) => {
         userId,
         title: recipe.title,
         description: recipe.description,
+        ...servingsAndCookTime(recipe),
       })
       .returning({ id: recipesTable.id });
 
@@ -142,6 +140,7 @@ const updateRecipe = (
       .set({
         title: recipe.title,
         description: recipe.description,
+        ...servingsAndCookTime(recipe),
         updatedAt: new Date(),
       })
       .where(

@@ -20,6 +20,12 @@ import { returnPathFor } from "@/lib/auth/policy";
 import { getSignedInUser } from "@/lib/auth/session";
 import { initialsFromName } from "@/lib/names";
 
+const metadataLine = (servings: number, cookTimeMinutes: number) => {
+  const servingLabel = servings === 1 ? "1 serving" : `${servings} servings`;
+
+  return `${servingLabel} · ${cookTimeMinutes} min`;
+};
+
 const RecipeEngagementLoader = async ({
   recipeId,
   searchParams,
@@ -74,6 +80,9 @@ const RecipeDetail = async ({
           <p className="text-lg leading-relaxed text-muted-foreground">
             {recipe.description}
           </p>
+          <p className="text-sm text-muted-foreground">
+            {metadataLine(recipe.servings, recipe.cookTimeMinutes)}
+          </p>
           <div className="mt-auto flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-2 pe-8">
               <Avatar aria-hidden>
@@ -93,18 +102,11 @@ const RecipeDetail = async ({
         </header>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <RecipeQuantityList
-          title="Ingredients"
-          items={recipe.ingredients}
-          emptyLabel="No ingredients listed."
-        />
-        <RecipeQuantityList
-          title="Seasonings"
-          items={recipe.seasonings}
-          emptyLabel="No seasonings listed."
-        />
-      </div>
+      <RecipeQuantityList
+        title="Ingredients"
+        items={recipe.ingredients}
+        emptyLabel="No ingredients listed."
+      />
 
       <Card>
         <CardHeader>
@@ -195,10 +197,7 @@ const RecipeDetailSkeleton = () => {
           </div>
         </div>
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="h-48 animate-pulse rounded-4xl bg-muted" />
-        <div className="h-48 animate-pulse rounded-4xl bg-muted" />
-      </div>
+      <div className="h-48 animate-pulse rounded-4xl bg-muted" />
       <div className="h-56 animate-pulse rounded-4xl bg-muted" />
     </div>
   );
