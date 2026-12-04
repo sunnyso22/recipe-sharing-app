@@ -43,7 +43,6 @@ const wholeNumber = (blank: string, invalid: string, max: number) => {
 };
 
 const ingredientsSchema = quantitySchema("Enter a ingredient.");
-const seasoningsSchema = quantitySchema("Enter a seasoning.");
 
 const recipeFormSchema = z.object({
   title: limitedText("Enter a title."),
@@ -64,12 +63,8 @@ const recipeFormSchema = z.object({
   ),
   ingredients: z
     .array(ingredientsSchema)
-    .min(1, "Add at least one ingredient.")
+    .min(1, "Enter an ingredient.")
     .max(LIST_LIMIT, `Add ${LIST_LIMIT} ingredients or fewer.`),
-  seasonings: z
-    .array(seasoningsSchema)
-    .min(1, "Add at least one seasoning.")
-    .max(LIST_LIMIT, `Add ${LIST_LIMIT} seasonings or fewer.`),
   instructions: z
     .array(
       z.object({

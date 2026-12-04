@@ -65,8 +65,8 @@ const DeleteRecipeButton = ({
           </AlertDialogMedia>
           <AlertDialogTitle>Delete this recipe?</AlertDialogTitle>
           <AlertDialogDescription>
-            This cannot be undone. The recipe and its ingredients, seasonings,
-            and instructions will be removed.
+            This cannot be undone. The recipe and its ingredients and
+            instructions will be removed.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {state.message ? (

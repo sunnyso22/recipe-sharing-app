@@ -175,30 +175,19 @@ export const instructionsTable = pgTable(
   ],
 );
 
-export const seasoningsTable = pgTable(
-  "seasonings",
-  {
-    id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    recipeId: integer("recipe_id")
-      .notNull()
-      .references(() => recipesTable.id, { onDelete: "cascade" }),
-    name: varchar({ length: TEXT_LIMIT }).notNull(),
-    quantity: varchar({ length: TEXT_LIMIT }).notNull(),
-  },
-  (table) => [
-    index("seasonings_recipe_id_idx").on(table.recipeId),
-  ],
-);
-
 // Per-recipe collection caps live on this counter. A count of child rows
 // sees the statement snapshot, so two concurrent inserts can both pass.
 // Updating the counter locks the latest row and applies the increment to
 // that value. Drizzle models the table and its checks. The triggers, the
 // recipe_guard schema, and the preflight are custom SQL in
-// drizzle/20261120062415_recipe_validation/migration.sql. Title, name, and
-// quantity lengths stay on varchar(TEXT_LIMIT). Minimum collection sizes
-// stay in the form: a recipe row is written before its children, and an
-// update deletes those children before inserting the replacement set.
+// drizzle/20261120062415_recipe_validation/migration.sql.
+// drizzle/20261204073000_one_ingredients_list/migration.sql rewrites that
+// guard so only ingredients and instructions remain, and moves former
+// seasoning rows onto ingredients. Do not strip that custom SQL on a later
+// generate. Title, name, and quantity lengths stay on varchar(TEXT_LIMIT).
+// Minimum collection sizes stay in the form: a recipe row is written before
+// its children, and an update deletes those children before inserting the
+// replacement set.
 const recipeGuard = pgSchema("recipe_guard");
 
 export const recipeCollectionCountsTable = recipeGuard.table.withRLS(
@@ -208,17 +197,12 @@ export const recipeCollectionCountsTable = recipeGuard.table.withRLS(
       .primaryKey()
       .references(() => recipesTable.id, { onDelete: "cascade" }),
     ingredientCount: integer("ingredient_count").notNull().default(0),
-    seasoningCount: integer("seasoning_count").notNull().default(0),
     instructionCount: integer("instruction_count").notNull().default(0),
   },
   (table) => [
     check(
       "recipe_collection_counts_ingredient_count",
       collectionCount(table.ingredientCount),
-    ),
-    check(
-      "recipe_collection_counts_seasoning_count",
-      collectionCount(table.seasoningCount),
     ),
     check(
       "recipe_collection_counts_instruction_count",
@@ -269,7 +253,6 @@ export const relations = defineRelations(
     recipesTable,
     ingredientsTable,
     instructionsTable,
-    seasoningsTable,
     recipeLikesTable,
     recipeBookmarksTable,
   },
@@ -307,10 +290,6 @@ export const relations = defineRelations(
         from: r.recipesTable.id,
         to: r.instructionsTable.recipeId,
       }),
-      seasonings: r.many.seasoningsTable({
-        from: r.recipesTable.id,
-        to: r.seasoningsTable.recipeId,
-      }),
       likes: r.many.recipeLikesTable({
         from: r.recipesTable.id,
         to: r.recipeLikesTable.recipeId,
@@ -330,13 +309,6 @@ export const relations = defineRelations(
     instructionsTable: {
       recipes: r.one.recipesTable({
         from: r.instructionsTable.recipeId,
-        to: r.recipesTable.id,
-        optional: false,
-      }),
-    },
-    seasoningsTable: {
-      recipes: r.one.recipesTable({
-        from: r.seasoningsTable.recipeId,
         to: r.recipesTable.id,
         optional: false,
       }),

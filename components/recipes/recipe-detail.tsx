@@ -102,18 +102,11 @@ const RecipeDetail = async ({
         </header>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <RecipeQuantityList
-          title="Ingredients"
-          items={recipe.ingredients}
-          emptyLabel="No ingredients listed."
-        />
-        <RecipeQuantityList
-          title="Seasonings"
-          items={recipe.seasonings}
-          emptyLabel="No seasonings listed."
-        />
-      </div>
+      <RecipeQuantityList
+        title="Ingredients"
+        items={recipe.ingredients}
+        emptyLabel="No ingredients listed."
+      />
 
       <Card>
         <CardHeader>
@@ -204,10 +197,7 @@ const RecipeDetailSkeleton = () => {
           </div>
         </div>
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="h-48 animate-pulse rounded-4xl bg-muted" />
-        <div className="h-48 animate-pulse rounded-4xl bg-muted" />
-      </div>
+      <div className="h-48 animate-pulse rounded-4xl bg-muted" />
       <div className="h-56 animate-pulse rounded-4xl bg-muted" />
     </div>
   );

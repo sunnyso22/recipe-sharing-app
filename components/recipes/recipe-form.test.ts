@@ -120,8 +120,6 @@ const fillRecipe = (values: {
   setControlValue(control("description"), "A weeknight pot.");
   setControlValue(control("ingredients.0.name"), "Tomatoes");
   setControlValue(control("ingredients.0.quantity"), "4");
-  setControlValue(control("seasonings.0.name"), "Salt");
-  setControlValue(control("seasonings.0.quantity"), "1 tsp");
   setControlValue(control("instructions.0.description"), "Simmer until thick.");
 
   if (values.servings !== undefined) {
@@ -133,13 +131,20 @@ const fillRecipe = (values: {
   }
 };
 
-const renderForm = async () => {
+const renderForm = async (
+  defaultValues?: Parameters<typeof RecipeForm>[0]["defaultValues"],
+) => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
 
   await act(async () => {
-    root.render(createElement(RecipeForm, { action: recordingAction }));
+    root.render(
+      createElement(RecipeForm, {
+        action: recordingAction,
+        defaultValues,
+      }),
+    );
   });
 
   return root;
@@ -188,6 +193,15 @@ describe("recipe form servings and cook time", () => {
       html,
       /<input\b[^>]*id="cookTimeMinutes"[^>]*inputMode="numeric"/,
     );
+  });
+
+  test("a recipe has one ingredients list and no seasonings list", () => {
+    const html = markup();
+
+    assert.match(html, />Ingredients</);
+    assert.equal(html.includes("Seasonings"), false);
+    assert.equal(html.includes("seasonings"), false);
+    assert.equal(html.includes("md:grid-cols-2"), false);
   });
 
   test("blank servings and cook time are rejected and not saved", async () => {
@@ -241,5 +255,40 @@ describe("recipe form servings and cook time", () => {
     await submitForm(root);
 
     assert.deepEqual(submitted, [{ servings: "99", cookTimeMinutes: "999" }]);
+  });
+
+  test("an empty ingredients list asks for an ingredient and is not saved", async () => {
+    const root = await renderForm({
+      title: "Tomato soup",
+      description: "A weeknight pot.",
+      servings: "4",
+      cookTimeMinutes: "30",
+      ingredients: [],
+      instructions: [{ description: "Simmer until thick." }],
+    });
+    await submitForm(root);
+
+    assert.match(text(), /Enter an ingredient\./);
+    assert.equal(text().includes("Add at least one ingredient."), false);
+    assert.deepEqual(submitted, []);
+  });
+
+  test("more than 50 ingredients is rejected", async () => {
+    const ingredients = Array.from({ length: 51 }, (_, index) => ({
+      name: `Item ${index + 1}`,
+      quantity: "1",
+    }));
+    const root = await renderForm({
+      title: "Tomato soup",
+      description: "A weeknight pot.",
+      servings: "4",
+      cookTimeMinutes: "30",
+      ingredients,
+      instructions: [{ description: "Simmer until thick." }],
+    });
+    await submitForm(root);
+
+    assert.match(text(), /Add 50 ingredients or fewer\./);
+    assert.deepEqual(submitted, []);
   });
 });

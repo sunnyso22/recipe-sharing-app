@@ -60,6 +60,10 @@ _Avoid_: username, nickname, full name, email
 A dish an owner records for other people to cook.
 _Avoid_: post, dish, meal
 
+**Ingredient**:
+A named item and the quantity a recipe uses.
+_Avoid_: seasoning, component
+
 **Servings**:
 The number of people a recipe is written for.
 _Avoid_: portions, yield, scale, batch size

@@ -10,7 +10,6 @@ import {
   ingredientsTable,
   instructionsTable,
   recipesTable,
-  seasoningsTable,
 } from "@/db/schema";
 import { parseRecipeId } from "@/lib/recipes";
 
@@ -26,9 +25,6 @@ const getRecipe = cache((recipeId: number) => {
     where: { id: recipeId },
     with: {
       ingredients: {
-        orderBy: { id: "asc" },
-      },
-      seasonings: {
         orderBy: { id: "asc" },
       },
       instructions: {
@@ -61,7 +57,6 @@ type NewRecipe = {
   servings: string;
   cookTimeMinutes: string;
   ingredients: QuantityInput[];
-  seasonings: QuantityInput[];
   instructions: { description: string }[];
 };
 
@@ -91,10 +86,6 @@ const insertRecipeChildren = async (
     .insert(ingredientsTable)
     .values(quantityRows(recipeId, recipe.ingredients));
 
-  await tx
-    .insert(seasoningsTable)
-    .values(quantityRows(recipeId, recipe.seasonings));
-
   await tx.insert(instructionsTable).values(
     recipe.instructions.map((instruction, index) => ({
       recipeId,
@@ -111,9 +102,6 @@ const clearRecipeChildren = async (
   await tx
     .delete(ingredientsTable)
     .where(eq(ingredientsTable.recipeId, recipeId));
-  await tx
-    .delete(seasoningsTable)
-    .where(eq(seasoningsTable.recipeId, recipeId));
   await tx
     .delete(instructionsTable)
     .where(eq(instructionsTable.recipeId, recipeId));

@@ -50,7 +50,6 @@ const emptyRecipe: RecipeFormValues = {
   servings: "",
   cookTimeMinutes: "",
   ingredients: [emptyQuantity()],
-  seasonings: [emptyQuantity()],
   instructions: [emptyInstruction()],
 };
 
@@ -75,7 +74,6 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
     servings: values.servings,
     cookTimeMinutes: values.cookTimeMinutes,
     ingredients: values.ingredients.map((item) => ({ ...item })),
-    seasonings: values.seasonings.map((item) => ({ ...item })),
     instructions: values.instructions.map((item) => ({ ...item })),
   };
 };
@@ -105,17 +103,12 @@ const RecipeForm = ({
     control: form.control,
     name: "ingredients",
   });
-  const seasonings = useFieldArray({
-    control: form.control,
-    name: "seasonings",
-  });
   const instructions = useFieldArray({
     control: form.control,
     name: "instructions",
   });
   const listMessage =
     listErrorMessage(form.formState.errors.ingredients) ||
-    listErrorMessage(form.formState.errors.seasonings) ||
     listErrorMessage(form.formState.errors.instructions);
 
   return (
@@ -175,66 +168,35 @@ const RecipeForm = ({
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <QuantityFields
-          title="Ingredients"
-          rows={ingredients.fields}
-          removeLabel="Remove ingredient"
-          onAdd={() => {
-            ingredients.append(emptyQuantity());
-          }}
-          onRemove={ingredients.remove}
-          renderName={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`ingredients.${index}.name`}
-              label="Name"
-              placeholder={index === 0 ? "Tomatoes" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-          renderQuantity={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`ingredients.${index}.quantity`}
-              label="Quantity"
-              placeholder={index === 0 ? "4" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-        />
-        <QuantityFields
-          title="Seasonings"
-          rows={seasonings.fields}
-          removeLabel="Remove seasoning"
-          onAdd={() => {
-            seasonings.append(emptyQuantity());
-          }}
-          onRemove={seasonings.remove}
-          renderName={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`seasonings.${index}.name`}
-              label="Name"
-              placeholder={index === 0 ? "Salt" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-          renderQuantity={(index) => (
-            <RecipeTextField
-              control={form.control}
-              name={`seasonings.${index}.quantity`}
-              label="Quantity"
-              placeholder={index === 0 ? "1 tsp" : undefined}
-              hideLabel
-              maxLength={255}
-            />
-          )}
-        />
-      </div>
+      <QuantityFields
+        title="Ingredients"
+        rows={ingredients.fields}
+        removeLabel="Remove ingredient"
+        onAdd={() => {
+          ingredients.append(emptyQuantity());
+        }}
+        onRemove={ingredients.remove}
+        renderName={(index) => (
+          <RecipeTextField
+            control={form.control}
+            name={`ingredients.${index}.name`}
+            label="Name"
+            placeholder={index === 0 ? "Tomatoes" : undefined}
+            hideLabel
+            maxLength={255}
+          />
+        )}
+        renderQuantity={(index) => (
+          <RecipeTextField
+            control={form.control}
+            name={`ingredients.${index}.quantity`}
+            label="Quantity"
+            placeholder={index === 0 ? "4" : undefined}
+            hideLabel
+            maxLength={255}
+          />
+        )}
+      />
 
       <Card>
         <CardContent>
@@ -454,10 +416,7 @@ const RecipeFormSkeleton = () => {
           </div>
         </div>
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
-        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
-      </div>
+      <div className="h-56 animate-pulse rounded-4xl bg-muted" />
       <div className="h-56 animate-pulse rounded-4xl bg-muted" />
     </div>
   );

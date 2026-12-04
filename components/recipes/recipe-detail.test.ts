@@ -14,7 +14,6 @@ const recipe = {
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedAt: new Date("2026-01-02T00:00:00Z"),
   ingredients: [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }],
-  seasonings: [{ id: 2, recipeId: 7, name: "Salt", quantity: "1 tsp" }],
   instructions: [
     { id: 3, recipeId: 7, stepNumber: 1, description: "Simmer until thick." },
   ],
@@ -65,6 +64,7 @@ const recipeHtml = async () => {
 beforeEach(() => {
   recipe.servings = 4;
   recipe.cookTimeMinutes = 30;
+  recipe.ingredients = [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }];
 });
 
 test("a recipe shows servings and cook time under the description", async () => {
@@ -85,6 +85,27 @@ test("one serving stays singular and cook time stays in minutes past an hour", a
   assert.match(html, /1 serving · 90 min/);
   assert.equal(html.includes("1 servings"), false);
   assert.equal(html.includes("1 hour"), false);
+});
+
+test("a recipe page has one full-width ingredients list", async () => {
+  const html = await recipeHtml();
+
+  assert.match(html, /<h2>Ingredients<\/h2>/);
+  assert.equal(html.includes("Seasonings"), false);
+  assert.equal(html.includes("seasonings"), false);
+  assert.equal(html.includes("md:grid-cols-2"), false);
+  assert.match(html, /Tomatoes/);
+  assert.match(html, />4</);
+});
+
+test("a recipe with no ingredients says none are listed", async () => {
+  recipe.ingredients = [];
+
+  const html = await recipeHtml();
+
+  assert.match(html, /No ingredients listed\./);
+  assert.equal(html.includes("Seasonings"), false);
+  assert.equal(html.includes("No seasonings listed."), false);
 });
 
 test("a one minute cook time is still shown as min", async () => {
