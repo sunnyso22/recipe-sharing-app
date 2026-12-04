@@ -58,9 +58,18 @@ type QuantityInput = {
 type NewRecipe = {
   title: string;
   description: string;
+  servings: string;
+  cookTimeMinutes: string;
   ingredients: QuantityInput[];
   seasonings: QuantityInput[];
   instructions: { description: string }[];
+};
+
+const recipeMetadata = (recipe: NewRecipe) => {
+  return {
+    servings: Number(recipe.servings),
+    cookTimeMinutes: Number(recipe.cookTimeMinutes),
+  };
 };
 
 type RecipeTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -118,6 +127,7 @@ const createRecipe = (userId: string, recipe: NewRecipe) => {
         userId,
         title: recipe.title,
         description: recipe.description,
+        ...recipeMetadata(recipe),
       })
       .returning({ id: recipesTable.id });
 
@@ -142,6 +152,7 @@ const updateRecipe = (
       .set({
         title: recipe.title,
         description: recipe.description,
+        ...recipeMetadata(recipe),
         updatedAt: new Date(),
       })
       .where(

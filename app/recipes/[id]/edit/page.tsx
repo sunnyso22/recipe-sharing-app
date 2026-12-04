@@ -45,6 +45,8 @@ const toFormValues = (recipe: RecipeDetails): RecipeFormValues => {
   return {
     title: recipe.title,
     description: recipe.description,
+    servings: String(recipe.servings),
+    cookTimeMinutes: String(recipe.cookTimeMinutes),
     ingredients: quantityValues(recipe.ingredients),
     seasonings: quantityValues(recipe.seasonings),
     instructions:

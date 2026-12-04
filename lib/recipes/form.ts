@@ -2,9 +2,11 @@ import * as z from "zod";
 
 import { firstIssueMessage } from "@/lib/forms";
 import {
+  COOK_TIME_MAX,
   DESCRIPTION_LIMIT,
   INSTRUCTION_LIMIT,
   LIST_LIMIT,
+  SERVINGS_MAX,
   TEXT_LIMIT,
 } from "@/lib/recipes/limits";
 
@@ -31,6 +33,15 @@ const emptyInstruction = () => {
   return { description: "" };
 };
 
+const wholeNumber = (blank: string, invalid: string, max: number) => {
+  return z
+    .string()
+    .trim()
+    .min(1, blank)
+    .regex(/^[1-9]\d*$/, invalid)
+    .refine((value) => Number(value) <= max, invalid);
+};
+
 const ingredientsSchema = quantitySchema("Enter a ingredient.");
 const seasoningsSchema = quantitySchema("Enter a seasoning.");
 
@@ -41,6 +52,16 @@ const recipeFormSchema = z.object({
     .trim()
     .min(1, "Enter a description.")
     .max(DESCRIPTION_LIMIT, `Use ${DESCRIPTION_LIMIT} characters or fewer.`),
+  servings: wholeNumber(
+    "Enter the servings.",
+    `Enter a whole number from 1 to ${SERVINGS_MAX}.`,
+    SERVINGS_MAX,
+  ),
+  cookTimeMinutes: wholeNumber(
+    "Enter the cook time.",
+    `Enter a whole number from 1 to ${COOK_TIME_MAX}.`,
+    COOK_TIME_MAX,
+  ),
   ingredients: z
     .array(ingredientsSchema)
     .min(1, "Add at least one ingredient.")

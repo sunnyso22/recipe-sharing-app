@@ -47,6 +47,8 @@ type RecipeTextPath = {
 const emptyRecipe: RecipeFormValues = {
   title: "",
   description: "",
+  servings: "",
+  cookTimeMinutes: "",
   ingredients: [emptyQuantity()],
   seasonings: [emptyQuantity()],
   instructions: [emptyInstruction()],
@@ -70,6 +72,8 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
   return {
     title: values.title,
     description: values.description,
+    servings: values.servings,
+    cookTimeMinutes: values.cookTimeMinutes,
     ingredients: values.ingredients.map((item) => ({ ...item })),
     seasonings: values.seasonings.map((item) => ({ ...item })),
     instructions: values.instructions.map((item) => ({ ...item })),
@@ -150,6 +154,22 @@ const RecipeForm = ({
                 fill
                 maxLength={DESCRIPTION_LIMIT}
               />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <RecipeTextField
+                  control={form.control}
+                  name="servings"
+                  label="Servings"
+                  placeholder="4"
+                  inputMode="numeric"
+                />
+                <RecipeTextField
+                  control={form.control}
+                  name="cookTimeMinutes"
+                  label="Cook time (minutes)"
+                  placeholder="30"
+                  inputMode="numeric"
+                />
+              </div>
             </FieldGroup>
           </CardContent>
         </Card>
@@ -298,6 +318,7 @@ const RecipeTextField = ({
   multiline = false,
   fill = false,
   maxLength,
+  inputMode,
 }: {
   control: Control<RecipeFormValues>;
   name: RecipeTextPath;
@@ -307,6 +328,7 @@ const RecipeTextField = ({
   multiline?: boolean;
   fill?: boolean;
   maxLength?: number;
+  inputMode?: "numeric";
 }) => {
   return (
     <Controller
@@ -341,6 +363,7 @@ const RecipeTextField = ({
               aria-invalid={fieldState.invalid}
               placeholder={placeholder}
               maxLength={maxLength}
+              inputMode={inputMode}
             />
           )}
           {fieldState.invalid ? (
@@ -425,6 +448,10 @@ const RecipeFormSkeleton = () => {
         <div className="flex flex-col gap-4 lg:py-4">
           <div className="h-16 animate-pulse rounded-3xl bg-muted" />
           <div className="h-28 animate-pulse rounded-2xl bg-muted" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="h-9 animate-pulse rounded-3xl bg-muted" />
+            <div className="h-9 animate-pulse rounded-3xl bg-muted" />
+          </div>
         </div>
       </div>
       <div className="grid gap-6 md:grid-cols-2">

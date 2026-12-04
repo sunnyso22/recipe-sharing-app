@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+
+import { mock, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const recipe = {
+  id: 7,
+  userId: "user_ada",
+  title: "Tomato soup",
+  description: "A weeknight pot.",
+  servings: 4,
+  cookTimeMinutes: 30,
+  createdAt: new Date("2026-01-01T00:00:00Z"),
+  updatedAt: new Date("2026-01-02T00:00:00Z"),
+  ingredients: [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }],
+  seasonings: [{ id: 2, recipeId: 7, name: "Salt", quantity: "1 tsp" }],
+  instructions: [
+    { id: 3, recipeId: 7, stepNumber: 1, description: "Simmer until thick." },
+  ],
+};
+
+mock.module("@/lib/auth/session", () => ({
+  getSignedInUser: async () => ({
+    id: "user_ada",
+    email: "ada@example.com",
+    name: "Ada",
+  }),
+  requireSignedInUser: async () => ({
+    id: "user_ada",
+    email: "ada@example.com",
+    name: "Ada",
+  }),
+}));
+
+mock.module("@/db/queries/recipes", () => ({
+  getRecipeByParam: async () => recipe,
+  getRecipe: async () => recipe,
+  createRecipe: async () => 7,
+  updateRecipe: async () => 7,
+  deleteRecipe: async () => null,
+  loadRecipeListPage: async () => ({ items: [], total: 0 }),
+}));
+
+mock.module("@/app/recipes/new/actions", () => ({
+  createRecipeAction: async () => ({ message: "" }),
+}));
+
+const { EditRecipeForm } = await import("@/app/recipes/[id]/edit/page");
+
+const inputValue = (html: string, id: string) => {
+  const input = html.match(new RegExp(`<input\\b(?=[^>]*\\bid="${id}")[^>]*>`));
+  assert.ok(input, id);
+  const value = input[0].match(/\bvalue="([^"]*)"/);
+  assert.ok(value, id);
+  return value[1];
+};
+
+test("editing a recipe shows its saved servings and cook time", async () => {
+  const form = await EditRecipeForm({
+    params: Promise.resolve({ id: "7" }),
+    searchParams: Promise.resolve({}),
+  });
+  const html = renderToStaticMarkup(form);
+
+  assert.equal(inputValue(html, "servings"), "4");
+  assert.equal(inputValue(html, "cookTimeMinutes"), "30");
+});

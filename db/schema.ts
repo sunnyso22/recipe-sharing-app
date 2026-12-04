@@ -14,9 +14,11 @@ import {
 } from "drizzle-orm/pg-core";
 
 import {
+  COOK_TIME_MAX,
   DESCRIPTION_LIMIT,
   INSTRUCTION_LIMIT,
   LIST_LIMIT,
+  SERVINGS_MAX,
   TEXT_LIMIT,
 } from "../lib/recipes/limits";
 
@@ -116,6 +118,8 @@ export const recipesTable = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     title: varchar({ length: TEXT_LIMIT }).notNull(),
     description: text().notNull(),
+    servings: integer("servings").notNull(),
+    cookTimeMinutes: integer("cook_time_minutes").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
       .notNull()
@@ -127,6 +131,14 @@ export const recipesTable = pgTable(
     check(
       "recipes_description_length",
       maxCharacters(table.description, DESCRIPTION_LIMIT),
+    ),
+    check(
+      "recipes_servings_range",
+      sql`${table.servings} between 1 and ${sql.raw(String(SERVINGS_MAX))}`,
+    ),
+    check(
+      "recipes_cook_time_minutes_range",
+      sql`${table.cookTimeMinutes} between 1 and ${sql.raw(String(COOK_TIME_MAX))}`,
     ),
   ],
 );
