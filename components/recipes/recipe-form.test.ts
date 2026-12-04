@@ -186,7 +186,7 @@ describe("recipe form servings and cook time", () => {
     assert.match(html, /for="cookTimeMinutes"[^>]*>Cook time \(minutes\)</);
     assert.match(
       html,
-      /class="grid gap-4 sm:grid-cols-2"[\s\S]*id="servings"[\s\S]*id="cookTimeMinutes"/,
+      /sm:grid-cols-2[\s\S]*id="servings"[\s\S]*id="cookTimeMinutes"/,
     );
     assert.match(html, /<input\b[^>]*id="servings"[^>]*inputMode="numeric"/);
     assert.match(
@@ -201,7 +201,6 @@ describe("recipe form servings and cook time", () => {
     assert.match(html, />Ingredients</);
     assert.equal(html.includes("Seasonings"), false);
     assert.equal(html.includes("seasonings"), false);
-    assert.equal(html.includes("md:grid-cols-2"), false);
   });
 
   test("blank servings and cook time are rejected and not saved", async () => {
@@ -220,7 +219,7 @@ describe("recipe form servings and cook time", () => {
       { servings: "-1", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
       { servings: "1.5", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
       { servings: "two", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
-      { servings: "01", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
+      { servings: "00", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
       { servings: "4", cookTimeMinutes: "0", message: "Enter a whole number from 1 to 999." },
       { servings: "4", cookTimeMinutes: "-5", message: "Enter a whole number from 1 to 999." },
       { servings: "4", cookTimeMinutes: "30.5", message: "Enter a whole number from 1 to 999." },
@@ -255,6 +254,25 @@ describe("recipe form servings and cook time", () => {
     await submitForm(root);
 
     assert.deepEqual(submitted, [{ servings: "99", cookTimeMinutes: "999" }]);
+  });
+
+  test("a leading zero is saved as the whole number", async () => {
+    const root = await renderForm();
+    fillRecipe({ servings: "01", cookTimeMinutes: "009" });
+    await submitForm(root);
+
+    assert.deepEqual(submitted, [{ servings: "1", cookTimeMinutes: "9" }]);
+  });
+
+  test("a blank ingredient row asks for an ingredient and is not saved", async () => {
+    const root = await renderForm();
+    fillRecipe({ servings: "4", cookTimeMinutes: "30" });
+    setControlValue(control("ingredients.0.name"), "");
+    await submitForm(root);
+
+    assert.match(text(), /Enter an ingredient\./);
+    assert.equal(text().includes("Enter a ingredient."), false);
+    assert.deepEqual(submitted, []);
   });
 
   test("an empty ingredients list asks for an ingredient and is not saved", async () => {

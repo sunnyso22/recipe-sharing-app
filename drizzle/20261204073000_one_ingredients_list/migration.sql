@@ -20,11 +20,11 @@ IN SHARE ROW EXCLUSIVE MODE;
 --> statement-breakpoint
 DO $$
 DECLARE
-  crowded_count bigint;
+  crowded_ids integer[];
   sample_recipe_ids text;
 BEGIN
-  SELECT count(*)
-  INTO crowded_count
+  SELECT coalesce(array_agg(recipe_id ORDER BY recipe_id), '{}')
+  INTO crowded_ids
   FROM (
     SELECT recipe_id
     FROM (
@@ -36,28 +36,17 @@ BEGIN
     HAVING count(*) > 50
   ) AS crowded;
 
-  IF crowded_count = 0 THEN
+  IF cardinality(crowded_ids) = 0 THEN
     RETURN;
   END IF;
 
   SELECT string_agg(recipe_id::text, ', ' ORDER BY recipe_id)
   INTO sample_recipe_ids
-  FROM (
-    SELECT recipe_id
-    FROM (
-      SELECT recipe_id FROM public.ingredients
-      UNION ALL
-      SELECT recipe_id FROM public.seasonings
-    ) AS rows
-    GROUP BY recipe_id
-    HAVING count(*) > 50
-    ORDER BY recipe_id
-    LIMIT 10
-  ) AS sample;
+  FROM unnest(crowded_ids[1:10]) AS recipe_id;
 
   RAISE EXCEPTION
     'Ingredient merge refused to change existing data. Recipes that would have more than 50 ingredients: % (sample recipe ids: %). This migration does not truncate, merge duplicates, or raise the cap. Edit those recipes, then run this migration again.',
-    crowded_count,
+    cardinality(crowded_ids),
     coalesce(sample_recipe_ids, 'none');
 END $$;
 --> statement-breakpoint

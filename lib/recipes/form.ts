@@ -38,11 +38,15 @@ const wholeNumber = (blank: string, invalid: string, max: number) => {
     .string()
     .trim()
     .min(1, blank)
-    .regex(/^[1-9]\d*$/, invalid)
-    .refine((value) => Number(value) <= max, invalid);
+    .regex(/^\d+$/, invalid)
+    .refine((value) => {
+      const parsed = Number(value);
+      return parsed >= 1 && parsed <= max;
+    }, invalid)
+    .transform((value) => String(Number(value)));
 };
 
-const ingredientsSchema = quantitySchema("Enter a ingredient.");
+const ingredientsSchema = quantitySchema("Enter an ingredient.");
 
 const recipeFormSchema = z.object({
   title: limitedText("Enter a title."),

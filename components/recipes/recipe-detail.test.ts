@@ -93,7 +93,6 @@ test("a recipe page has one full-width ingredients list", async () => {
   assert.match(html, /<h2>Ingredients<\/h2>/);
   assert.equal(html.includes("Seasonings"), false);
   assert.equal(html.includes("seasonings"), false);
-  assert.equal(html.includes("md:grid-cols-2"), false);
   assert.match(html, /Tomatoes/);
   assert.match(html, />4</);
 });

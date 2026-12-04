@@ -20,7 +20,7 @@ import { returnPathFor } from "@/lib/auth/policy";
 import { getSignedInUser } from "@/lib/auth/session";
 import { initialsFromName } from "@/lib/names";
 
-const recipeMetadata = (servings: number, cookTimeMinutes: number) => {
+const metadataLine = (servings: number, cookTimeMinutes: number) => {
   const servingLabel = servings === 1 ? "1 serving" : `${servings} servings`;
 
   return `${servingLabel} · ${cookTimeMinutes} min`;
@@ -81,7 +81,7 @@ const RecipeDetail = async ({
             {recipe.description}
           </p>
           <p className="text-sm text-muted-foreground">
-            {recipeMetadata(recipe.servings, recipe.cookTimeMinutes)}
+            {metadataLine(recipe.servings, recipe.cookTimeMinutes)}
           </p>
           <div className="mt-auto flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-2 pe-8">

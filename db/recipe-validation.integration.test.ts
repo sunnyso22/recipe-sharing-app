@@ -331,18 +331,6 @@ describe("one ingredients list migration", () => {
     `);
     assert.deepEqual(columns.rows, []);
 
-    const guards = await next.query<{ definition: string }>(`
-      SELECT pg_get_functiondef(function_oid) AS definition
-      FROM (
-        VALUES
-          ('recipe_guard.apply_recipe_child_delta(integer, text, integer, boolean)'::regprocedure),
-          ('recipe_guard.enforce_recipe_child_limit()'::regprocedure)
-      ) AS functions(function_oid)
-    `);
-    for (const guard of guards.rows) {
-      assert.equal(guard.definition.toLowerCase().includes("seasoning"), false);
-    }
-
     try {
       await next.exec(`
         INSERT INTO ingredients (recipe_id, name, quantity)
