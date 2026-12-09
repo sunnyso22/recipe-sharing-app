@@ -13,6 +13,7 @@ import {
 } from "react-hook-form";
 
 import { createRecipeAction } from "@/app/recipes/new/actions";
+import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -156,7 +157,7 @@ const RecipeForm = ({
         </Card>
       </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
+      <div className={overviewLayoutClassName}>
         <Card>
           <CardContent>
             <FieldSet className="gap-4">
@@ -433,7 +434,7 @@ const RecipeFormSkeleton = () => {
           <div className="h-28 animate-pulse rounded-2xl bg-muted" />
         </div>
       </div>
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
+      <div className={overviewLayoutClassName}>
         <div className="h-56 animate-pulse rounded-4xl bg-muted" />
         <div className="h-56 animate-pulse rounded-4xl bg-muted" />
       </div>

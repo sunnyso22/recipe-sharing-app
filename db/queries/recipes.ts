@@ -61,7 +61,7 @@ type NewRecipe = {
   instructions: { description: string }[];
 };
 
-const recipeFacts = (recipe: NewRecipe) => {
+const cuisineServingsAndCookTime = (recipe: NewRecipe) => {
   return {
     cuisine: recipe.cuisine,
     servings: Number(recipe.servings),
@@ -117,7 +117,7 @@ const createRecipe = (userId: string, recipe: NewRecipe) => {
         userId,
         title: recipe.title,
         description: recipe.description,
-        ...recipeFacts(recipe),
+        ...cuisineServingsAndCookTime(recipe),
       })
       .returning({ id: recipesTable.id });
 
@@ -142,7 +142,7 @@ const updateRecipe = (
       .set({
         title: recipe.title,
         description: recipe.description,
-        ...recipeFacts(recipe),
+        ...cuisineServingsAndCookTime(recipe),
         updatedAt: new Date(),
       })
       .where(

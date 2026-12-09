@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
 import { RecipeCover } from "@/components/recipes/recipe-cover";
 import {
   RecipeEngagement,
@@ -93,7 +94,7 @@ const RecipeDetail = async ({
         </header>
       </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
+      <div className={overviewLayoutClassName}>
         <Card>
           <CardHeader>
             <CardTitle className="text-2xl">
@@ -102,24 +103,9 @@ const RecipeDetail = async ({
           </CardHeader>
           <CardContent>
             <ul>
-              <li className="flex items-baseline justify-between gap-4 border-b border-border py-3 last:border-b-0">
-                <span>Cuisine</span>
-                <span className="shrink-0 text-muted-foreground">
-                  {recipe.cuisine}
-                </span>
-              </li>
-              <li className="flex items-baseline justify-between gap-4 border-b border-border py-3 last:border-b-0">
-                <span>Servings</span>
-                <span className="shrink-0 text-muted-foreground">
-                  {recipe.servings}
-                </span>
-              </li>
-              <li className="flex items-baseline justify-between gap-4 border-b border-border py-3 last:border-b-0">
-                <span>Cook time</span>
-                <span className="shrink-0 text-muted-foreground">
-                  {recipe.cookTime}
-                </span>
-              </li>
+              <OverviewFact label="Cuisine" value={recipe.cuisine} />
+              <OverviewFact label="Servings" value={recipe.servings} />
+              <OverviewFact label="Cook time" value={recipe.cookTime} />
             </ul>
           </CardContent>
         </Card>
@@ -157,6 +143,21 @@ const RecipeDetail = async ({
         </CardContent>
       </Card>
     </article>
+  );
+};
+
+const OverviewFact = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) => {
+  return (
+    <li className="flex items-baseline justify-between gap-4 border-b border-border py-3 last:border-b-0">
+      <span>{label}</span>
+      <span className="shrink-0 text-muted-foreground">{value}</span>
+    </li>
   );
 };
 
@@ -220,7 +221,7 @@ const RecipeDetailSkeleton = () => {
           </div>
         </div>
       </div>
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
+      <div className={overviewLayoutClassName}>
         <div className="h-48 animate-pulse rounded-4xl bg-muted" />
         <div className="h-48 animate-pulse rounded-4xl bg-muted" />
       </div>

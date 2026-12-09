@@ -291,27 +291,15 @@ const cuisineMigrationName = () => {
   );
 };
 
-const runCuisineMigration = async (next: PGlite) => {
-  const name = cuisineMigrationName();
-  assert.ok(name, "the cuisine and cook time migration is missing");
+const runMigrationFolder = async (
+  next: PGlite,
+  folderName: string | undefined,
+  missingMessage: string,
+) => {
+  assert.ok(folderName, missingMessage);
   const db = drizzle({ client: next });
   const statements = statementsIn(
-    readFileSync(join(migrationsFolder, name, "migration.sql"), "utf8"),
-  );
-
-  await db.transaction(async (tx) => {
-    for (const statement of statements) {
-      await tx.execute(sql.raw(statement));
-    }
-  });
-};
-
-const runMerge = async (next: PGlite) => {
-  const name = mergeName();
-  assert.ok(name, "the ingredients merge migration is missing");
-  const db = drizzle({ client: next });
-  const statements = statementsIn(
-    readFileSync(join(migrationsFolder, name, "migration.sql"), "utf8"),
+    readFileSync(join(migrationsFolder, folderName, "migration.sql"), "utf8"),
   );
 
   await db.transaction(async (tx) => {
@@ -335,7 +323,11 @@ describe("cuisine and cook time text migration", () => {
     assert.equal(typeof recipeId, "number");
 
     try {
-      await runCuisineMigration(next);
+      await runMigrationFolder(
+        next,
+        cuisineMigrationName(),
+        "the cuisine and cook time migration is missing",
+      );
       assert.fail("the migration should have stopped");
     } catch (error) {
       assert.match(
@@ -384,7 +376,11 @@ describe("one ingredients list migration", () => {
     `);
 
     try {
-      await runMerge(next);
+      await runMigrationFolder(
+        next,
+        mergeName(),
+        "the ingredients merge migration is missing",
+      );
       assert.fail("the migration should have stopped");
     } catch (error) {
       assert.match(errorText(error), new RegExp(`sample recipe ids: ${recipeId}`));
@@ -420,7 +416,11 @@ describe("one ingredients list migration", () => {
         (${recipeId}, 'Pepper', '1 tsp')
     `);
 
-    await runMerge(next);
+    await runMigrationFolder(
+      next,
+      mergeName(),
+      "the ingredients merge migration is missing",
+    );
 
     const items = await next.query<{ name: string; quantity: string }>(`
       SELECT name, quantity

@@ -134,7 +134,7 @@ test("one serving is the number only and an hour stays as written", async () => 
   assert.equal(html.includes("1 hour min"), false);
 });
 
-test("a recipe page has one full-width ingredients list", async () => {
+test("a recipe page has one ingredients list and no seasonings", async () => {
   const html = await recipeHtml();
 
   assert.match(html, /<h2>Ingredients<\/h2>/);
