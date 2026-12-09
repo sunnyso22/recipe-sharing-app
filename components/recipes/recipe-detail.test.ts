@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 
 import { beforeEach, mock, test } from "bun:test";
 import { createElement } from "react";
-import { renderToReadableStream } from "react-dom/server";
+import {
+  renderToReadableStream,
+  renderToStaticMarkup,
+} from "react-dom/server";
 
 const recipe = {
   id: 7,
@@ -49,7 +52,9 @@ mock.module("@/db/queries/recipes", () => ({
   getRecipeByParam: async () => recipe,
 }));
 
-const { RecipeDetail } = await import("@/components/recipes/recipe-detail");
+const { RecipeDetail, RecipeDetailSkeleton } = await import(
+  "@/components/recipes/recipe-detail"
+);
 
 const recipeHtml = async () => {
   const stream = await renderToReadableStream(
@@ -62,29 +67,69 @@ const recipeHtml = async () => {
   return new Response(stream).text();
 };
 
+const overviewHtml = (html: string) => {
+  const descriptionAt = html.indexOf("A weeknight pot.");
+  const overviewAt = html.indexOf("<h2>Overview</h2>");
+  const ingredientsAt = html.indexOf("<h2>Ingredients</h2>");
+
+  assert.ok(descriptionAt >= 0);
+  assert.ok(overviewAt > descriptionAt);
+  assert.ok(ingredientsAt > overviewAt);
+
+  return html.slice(overviewAt, ingredientsAt);
+};
+
+const rowValue = (overview: string, label: string, nextLabel?: string) => {
+  const labelAt = overview.indexOf(label);
+  const nextAt = nextLabel ? overview.indexOf(nextLabel) : overview.length;
+
+  assert.ok(labelAt >= 0);
+  assert.ok(nextAt > labelAt);
+
+  return overview.slice(labelAt, nextAt);
+};
+
 beforeEach(() => {
+  recipe.cuisine = "Italian";
   recipe.servings = 4;
   recipe.cookTime = "30 mins";
   recipe.ingredients = [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }];
 });
 
-test("a recipe shows the stored cook time under the description", async () => {
+test("a recipe shows cuisine, servings, and cook time in an overview card", async () => {
   const html = await recipeHtml();
-  const descriptionAt = html.indexOf("A weeknight pot.");
-  const metadataAt = html.indexOf("4 servings · 30 mins");
 
-  assert.ok(descriptionAt >= 0);
-  assert.ok(metadataAt > descriptionAt);
-  assert.equal(html.includes("30 mins min"), false);
+  assert.match(html, /Tomato soup/);
+  assert.match(html, /Ada Lovelace/);
+  assert.match(html, /Like this recipe/);
+  assert.equal(html.includes("4 servings · 30 mins"), false);
+  assert.match(html, /text-2xl[^>]*>\s*<h2>Overview<\/h2>/);
+  assert.match(html, /text-2xl[^>]*>\s*<h2>Ingredients<\/h2>/);
+
+  const overview = overviewHtml(html);
+
+  assert.match(rowValue(overview, "Cuisine", "Servings"), /Italian/);
+  assert.match(rowValue(overview, "Servings", "Cook time"), />4</);
+  assert.equal(
+    rowValue(overview, "Servings", "Cook time").includes("serving"),
+    false,
+  );
+  assert.match(rowValue(overview, "Cook time"), /30 mins/);
+  assert.equal(overview.includes("30 mins min"), false);
 });
 
-test("one serving stays singular and an hour stays as written", async () => {
+test("one serving is the number only and an hour stays as written", async () => {
   recipe.servings = 1;
   recipe.cookTime = "1 hour";
 
   const html = await recipeHtml();
+  const overview = overviewHtml(html);
+  const servings = rowValue(overview, "Servings", "Cook time");
 
-  assert.match(html, /1 serving · 1 hour/);
+  assert.match(servings, />1</);
+  assert.equal(servings.includes("serving"), false);
+  assert.match(rowValue(overview, "Cook time"), /1 hour/);
+  assert.equal(html.includes("1 serving"), false);
   assert.equal(html.includes("1 servings"), false);
   assert.equal(html.includes("1 hour min"), false);
 });
@@ -109,12 +154,97 @@ test("a recipe with no ingredients says none are listed", async () => {
   assert.equal(html.includes("No seasonings listed."), false);
 });
 
-test("a written cook time is shown without adding min", async () => {
+test("a written cook time is shown exactly as stored", async () => {
   recipe.servings = 2;
   recipe.cookTime = "1 hours 30 mins";
 
   const html = await recipeHtml();
+  const overview = overviewHtml(html);
 
-  assert.match(html, /2 servings · 1 hours 30 mins/);
+  assert.match(rowValue(overview, "Servings", "Cook time"), />2</);
+  assert.equal(
+    rowValue(overview, "Servings", "Cook time").includes("serving"),
+    false,
+  );
+  assert.match(rowValue(overview, "Cook time"), /1 hours 30 mins/);
+  assert.equal(html.includes("2 servings"), false);
   assert.equal(html.includes("1 hours 30 mins min"), false);
+});
+
+const elementWithClass = (html: string, classSnippet: string) => {
+  const classAt = html.indexOf(classSnippet);
+  assert.ok(classAt >= 0);
+  const tagStart = html.lastIndexOf("<div", classAt);
+  assert.ok(tagStart >= 0);
+
+  let depth = 0;
+
+  for (const match of html.matchAll(/<\/?div\b[^>]*>/g)) {
+    if (match.index < tagStart) {
+      continue;
+    }
+
+    if (match[0].startsWith("</")) {
+      depth -= 1;
+      if (depth === 0) {
+        return html.slice(tagStart, match.index + match[0].length);
+      }
+    } else {
+      depth += 1;
+    }
+  }
+
+  assert.fail(`unclosed element for ${classSnippet}`);
+};
+
+test("overview is one third beside ingredients, then instructions", async () => {
+  const html = await recipeHtml();
+  const grid = elementWithClass(html, "lg:grid-cols-[1fr_2fr]");
+  const overviewAt = grid.indexOf("<h2>Overview</h2>");
+  const ingredientsAt = grid.indexOf("<h2>Ingredients</h2>");
+  const instructionsAt = html.indexOf("<h2>Instructions</h2>");
+
+  assert.ok(overviewAt >= 0);
+  assert.ok(ingredientsAt > overviewAt);
+  assert.equal(grid.includes("<h2>Instructions</h2>"), false);
+  assert.ok(instructionsAt > html.indexOf("lg:grid-cols-[1fr_2fr]"));
+});
+
+test("overview rows put the label on the left and the value on the right", async () => {
+  const html = await recipeHtml();
+  const overview = overviewHtml(html);
+  const rows = [
+    ...overview.matchAll(
+      /class="[^"]*justify-between[^"]*"[\s\S]*?<\/(?:li|div)>/g,
+    ),
+  ].map((match) => match[0]);
+  const row = (label: string, value: string) => {
+    const found = rows.find(
+      (item) => item.includes(`>${label}<`) && item.includes(`>${value}<`),
+    );
+
+    assert.ok(found);
+    assert.ok(found.indexOf(`>${label}<`) < found.indexOf(`>${value}<`));
+  };
+
+  row("Cuisine", "Italian");
+  row("Servings", "4");
+  row("Cook time", "30 mins");
+  assert.ok(overview.indexOf(">Cuisine<") < overview.indexOf(">Servings<"));
+  assert.ok(overview.indexOf(">Servings<") < overview.indexOf(">Cook time<"));
+});
+
+test("the loading recipe page keeps overview beside ingredients, then instructions", () => {
+  const html = renderToStaticMarkup(createElement(RecipeDetailSkeleton));
+  const heroAt = html.indexOf("lg:grid-cols-[1.15fr_0.85fr]");
+  const gridAt = html.indexOf("lg:grid-cols-[1fr_2fr]");
+  const grid = elementWithClass(html, "lg:grid-cols-[1fr_2fr]");
+  const gridStart = html.indexOf(grid);
+  const afterGrid = html.slice(gridStart + grid.length);
+
+  assert.ok(heroAt >= 0);
+  assert.ok(gridAt > heroAt);
+  assert.equal((grid.match(/animate-pulse/g) ?? []).length, 2);
+  assert.match(afterGrid, /animate-pulse/);
+  assert.equal(afterGrid.includes("lg:grid-cols-[1fr_2fr]"), false);
 });
