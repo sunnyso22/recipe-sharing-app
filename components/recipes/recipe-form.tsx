@@ -26,6 +26,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  COOK_TIME_LIMIT,
+  CUISINE_LIMIT,
   DESCRIPTION_LIMIT,
   emptyInstruction,
   emptyQuantity,
@@ -47,8 +49,9 @@ type RecipeTextPath = {
 const emptyRecipe: RecipeFormValues = {
   title: "",
   description: "",
+  cuisine: "",
   servings: "",
-  cookTimeMinutes: "",
+  cookTime: "",
   ingredients: [emptyQuantity()],
   instructions: [emptyInstruction()],
 };
@@ -71,8 +74,9 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
   return {
     title: values.title,
     description: values.description,
+    cuisine: values.cuisine,
     servings: values.servings,
-    cookTimeMinutes: values.cookTimeMinutes,
+    cookTime: values.cookTime,
     ingredients: values.ingredients.map((item) => ({ ...item })),
     instructions: values.instructions.map((item) => ({ ...item })),
   };
@@ -147,7 +151,25 @@ const RecipeForm = ({
                 fill
                 maxLength={DESCRIPTION_LIMIT}
               />
-              <div className="grid gap-4 sm:grid-cols-2">
+            </FieldGroup>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
+        <Card>
+          <CardContent>
+            <FieldSet className="gap-4">
+              <FieldLegend>
+                <h2 className="font-heading text-2xl font-medium">Overview</h2>
+              </FieldLegend>
+              <FieldGroup className="gap-4">
+                <RecipeTextField
+                  control={form.control}
+                  name="cuisine"
+                  label="Cuisine"
+                  maxLength={CUISINE_LIMIT}
+                />
                 <RecipeTextField
                   control={form.control}
                   name="servings"
@@ -157,46 +179,45 @@ const RecipeForm = ({
                 />
                 <RecipeTextField
                   control={form.control}
-                  name="cookTimeMinutes"
-                  label="Cook time (minutes)"
-                  placeholder="30"
-                  inputMode="numeric"
+                  name="cookTime"
+                  label="Cook time"
+                  placeholder="30 mins"
+                  maxLength={COOK_TIME_LIMIT}
                 />
-              </div>
-            </FieldGroup>
+              </FieldGroup>
+            </FieldSet>
           </CardContent>
         </Card>
+        <QuantityFields
+          title="Ingredients"
+          rows={ingredients.fields}
+          removeLabel="Remove ingredient"
+          onAdd={() => {
+            ingredients.append(emptyQuantity());
+          }}
+          onRemove={ingredients.remove}
+          renderName={(index) => (
+            <RecipeTextField
+              control={form.control}
+              name={`ingredients.${index}.name`}
+              label="Name"
+              placeholder={index === 0 ? "Tomatoes" : undefined}
+              hideLabel
+              maxLength={255}
+            />
+          )}
+          renderQuantity={(index) => (
+            <RecipeTextField
+              control={form.control}
+              name={`ingredients.${index}.quantity`}
+              label="Quantity"
+              placeholder={index === 0 ? "4" : undefined}
+              hideLabel
+              maxLength={255}
+            />
+          )}
+        />
       </div>
-
-      <QuantityFields
-        title="Ingredients"
-        rows={ingredients.fields}
-        removeLabel="Remove ingredient"
-        onAdd={() => {
-          ingredients.append(emptyQuantity());
-        }}
-        onRemove={ingredients.remove}
-        renderName={(index) => (
-          <RecipeTextField
-            control={form.control}
-            name={`ingredients.${index}.name`}
-            label="Name"
-            placeholder={index === 0 ? "Tomatoes" : undefined}
-            hideLabel
-            maxLength={255}
-          />
-        )}
-        renderQuantity={(index) => (
-          <RecipeTextField
-            control={form.control}
-            name={`ingredients.${index}.quantity`}
-            label="Quantity"
-            placeholder={index === 0 ? "4" : undefined}
-            hideLabel
-            maxLength={255}
-          />
-        )}
-      />
 
       <Card>
         <CardContent>
@@ -410,13 +431,12 @@ const RecipeFormSkeleton = () => {
         <div className="flex flex-col gap-4 lg:py-4">
           <div className="h-16 animate-pulse rounded-3xl bg-muted" />
           <div className="h-28 animate-pulse rounded-2xl bg-muted" />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="h-9 animate-pulse rounded-3xl bg-muted" />
-            <div className="h-9 animate-pulse rounded-3xl bg-muted" />
-          </div>
         </div>
       </div>
-      <div className="h-56 animate-pulse rounded-4xl bg-muted" />
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
+        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
+        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
+      </div>
       <div className="h-56 animate-pulse rounded-4xl bg-muted" />
     </div>
   );

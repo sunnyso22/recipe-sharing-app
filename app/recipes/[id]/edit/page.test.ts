@@ -8,8 +8,9 @@ const recipe = {
   userId: "user_ada",
   title: "Tomato soup",
   description: "A weeknight pot.",
+  cuisine: "Italian",
   servings: 4,
-  cookTimeMinutes: 30,
+  cookTime: "30 mins",
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedAt: new Date("2026-01-02T00:00:00Z"),
   ingredients: [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }],
@@ -54,13 +55,14 @@ const inputValue = (html: string, id: string) => {
   return value[1];
 };
 
-test("editing a recipe shows its saved servings and cook time", async () => {
+test("editing a recipe shows its saved cuisine, servings, and cook time", async () => {
   const form = await EditRecipeForm({
     params: Promise.resolve({ id: "7" }),
     searchParams: Promise.resolve({}),
   });
   const html = renderToStaticMarkup(form);
 
+  assert.equal(inputValue(html, "cuisine"), "Italian");
   assert.equal(inputValue(html, "servings"), "4");
-  assert.equal(inputValue(html, "cookTimeMinutes"), "30");
+  assert.equal(inputValue(html, "cookTime"), "30 mins");
 });

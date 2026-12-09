@@ -14,7 +14,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 import {
-  COOK_TIME_MAX,
+  COOK_TIME_LIMIT,
+  CUISINE_LIMIT,
   DESCRIPTION_LIMIT,
   INSTRUCTION_LIMIT,
   LIST_LIMIT,
@@ -118,8 +119,9 @@ export const recipesTable = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     title: varchar({ length: TEXT_LIMIT }).notNull(),
     description: text().notNull(),
+    cuisine: text("cuisine").notNull(),
     servings: integer("servings").notNull(),
-    cookTimeMinutes: integer("cook_time_minutes").notNull(),
+    cookTime: text("cook_time").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
       .notNull()
@@ -133,12 +135,24 @@ export const recipesTable = pgTable(
       maxCharacters(table.description, DESCRIPTION_LIMIT),
     ),
     check(
+      "recipes_cuisine_not_blank",
+      sql`char_length(btrim(${table.cuisine})) > 0`,
+    ),
+    check(
+      "recipes_cuisine_length",
+      maxCharacters(table.cuisine, CUISINE_LIMIT),
+    ),
+    check(
       "recipes_servings_range",
       sql`${table.servings} between 1 and ${sql.raw(String(SERVINGS_MAX))}`,
     ),
     check(
-      "recipes_cook_time_minutes_range",
-      sql`${table.cookTimeMinutes} between 1 and ${sql.raw(String(COOK_TIME_MAX))}`,
+      "recipes_cook_time_not_blank",
+      sql`char_length(btrim(${table.cookTime})) > 0`,
+    ),
+    check(
+      "recipes_cook_time_length",
+      maxCharacters(table.cookTime, COOK_TIME_LIMIT),
     ),
   ],
 );

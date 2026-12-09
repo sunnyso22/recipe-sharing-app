@@ -9,8 +9,9 @@ const recipe = {
   userId: "user_ada",
   title: "Tomato soup",
   description: "A weeknight pot.",
+  cuisine: "Italian",
   servings: 4,
-  cookTimeMinutes: 30,
+  cookTime: "30 mins",
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedAt: new Date("2026-01-02T00:00:00Z"),
   ingredients: [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }],
@@ -63,28 +64,29 @@ const recipeHtml = async () => {
 
 beforeEach(() => {
   recipe.servings = 4;
-  recipe.cookTimeMinutes = 30;
+  recipe.cookTime = "30 mins";
   recipe.ingredients = [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }];
 });
 
-test("a recipe shows servings and cook time under the description", async () => {
+test("a recipe shows the stored cook time under the description", async () => {
   const html = await recipeHtml();
   const descriptionAt = html.indexOf("A weeknight pot.");
-  const metadataAt = html.indexOf("4 servings · 30 min");
+  const metadataAt = html.indexOf("4 servings · 30 mins");
 
   assert.ok(descriptionAt >= 0);
   assert.ok(metadataAt > descriptionAt);
+  assert.equal(html.includes("30 mins min"), false);
 });
 
-test("one serving stays singular and cook time stays in minutes past an hour", async () => {
+test("one serving stays singular and an hour stays as written", async () => {
   recipe.servings = 1;
-  recipe.cookTimeMinutes = 90;
+  recipe.cookTime = "1 hour";
 
   const html = await recipeHtml();
 
-  assert.match(html, /1 serving · 90 min/);
+  assert.match(html, /1 serving · 1 hour/);
   assert.equal(html.includes("1 servings"), false);
-  assert.equal(html.includes("1 hour"), false);
+  assert.equal(html.includes("1 hour min"), false);
 });
 
 test("a recipe page has one full-width ingredients list", async () => {
@@ -107,12 +109,12 @@ test("a recipe with no ingredients says none are listed", async () => {
   assert.equal(html.includes("No seasonings listed."), false);
 });
 
-test("a one minute cook time is still shown as min", async () => {
+test("a written cook time is shown without adding min", async () => {
   recipe.servings = 2;
-  recipe.cookTimeMinutes = 1;
+  recipe.cookTime = "1 hours 30 mins";
 
   const html = await recipeHtml();
 
-  assert.match(html, /2 servings · 1 min/);
-  assert.equal(html.includes("1 minute"), false);
+  assert.match(html, /2 servings · 1 hours 30 mins/);
+  assert.equal(html.includes("1 hours 30 mins min"), false);
 });

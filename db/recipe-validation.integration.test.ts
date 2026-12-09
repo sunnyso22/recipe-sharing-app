@@ -91,8 +91,13 @@ beforeAll(async () => {
   `);
 }, 60_000);
 
+const sixtyCharacters =
+  "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefgh";
+const sixtyOneCharacters =
+  "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghi";
+
 describe("recipe servings and cook time checks", () => {
-  test("servings and cook time are required integers with no default", async () => {
+  test("cuisine and cook time are required text with no default", async () => {
     const columns = await client.query<{
       column_name: string;
       data_type: string;
@@ -103,14 +108,20 @@ describe("recipe servings and cook time checks", () => {
       FROM information_schema.columns
       WHERE table_schema = 'public'
         AND table_name = 'recipes'
-        AND column_name IN ('servings', 'cook_time_minutes')
+        AND column_name IN ('servings', 'cook_time', 'cook_time_minutes', 'cuisine')
       ORDER BY column_name
     `);
 
     assert.deepEqual(columns.rows, [
       {
-        column_name: "cook_time_minutes",
-        data_type: "integer",
+        column_name: "cook_time",
+        data_type: "text",
+        is_nullable: "NO",
+        column_default: null,
+      },
+      {
+        column_name: "cuisine",
+        data_type: "text",
         is_nullable: "NO",
         column_default: null,
       },
@@ -123,9 +134,13 @@ describe("recipe servings and cook time checks", () => {
     ]);
   });
 
-  test("a recipe without servings or cook time is rejected", async () => {
+  test("a recipe without cuisine or cook time is rejected", async () => {
     await expectRejected(
-      `INSERT INTO recipes (user_id, title, description) VALUES ('user_ada', 'Soup', 'A bowl')`,
+      `INSERT INTO recipes (user_id, title, description, servings, cook_time) VALUES ('user_ada', 'Soup', 'A bowl', 4, '30 mins')`,
+      "23502",
+    );
+    await expectRejected(
+      `INSERT INTO recipes (user_id, title, description, servings, cuisine) VALUES ('user_ada', 'Soup', 'A bowl', 4, 'Italian')`,
       "23502",
     );
   });
@@ -133,56 +148,101 @@ describe("recipe servings and cook time checks", () => {
   test("servings outside 1 to 99 are rejected", async () => {
     for (const servings of ["0", "-1", "100"]) {
       await expectRejected(
-        `INSERT INTO recipes (user_id, title, description, servings, cook_time_minutes) VALUES ('user_ada', 'Soup', 'A bowl', ${servings}, 30)`,
+        `INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time) VALUES ('user_ada', 'Soup', 'A bowl', 'Italian', ${servings}, '30 mins')`,
         "23514",
       );
     }
   });
 
-  test("cook time outside 1 to 999 is rejected", async () => {
-    for (const minutes of ["0", "-3", "1000"]) {
+  test("blank and whitespace-only cuisine and cook time are rejected", async () => {
+    for (const cuisine of ["''", "'   '"]) {
       await expectRejected(
-        `INSERT INTO recipes (user_id, title, description, servings, cook_time_minutes) VALUES ('user_ada', 'Soup', 'A bowl', 4, ${minutes})`,
+        `INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time) VALUES ('user_ada', 'Soup', 'A bowl', ${cuisine}, 4, '30 mins')`,
+        "23514",
+      );
+    }
+
+    for (const cookTime of ["''", "'   '"]) {
+      await expectRejected(
+        `INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time) VALUES ('user_ada', 'Soup', 'A bowl', 'Italian', 4, ${cookTime})`,
         "23514",
       );
     }
   });
 
-  test("a fraction is rejected", async () => {
+  test("cuisine and cook time over 60 characters are rejected", async () => {
     await expectRejected(
-      `INSERT INTO recipes (user_id, title, description, servings, cook_time_minutes) VALUES ('user_ada', 'Soup', 'A bowl', '1.5', '30')`,
-      "22P02",
+      `INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time) VALUES ('user_ada', 'Soup', 'A bowl', '${sixtyOneCharacters}', 4, '30 mins')`,
+      "23514",
     );
     await expectRejected(
-      `INSERT INTO recipes (user_id, title, description, servings, cook_time_minutes) VALUES ('user_ada', 'Soup', 'A bowl', '4', '30.5')`,
+      `INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time) VALUES ('user_ada', 'Soup', 'A bowl', 'Italian', 4, '${sixtyOneCharacters}')`,
+      "23514",
+    );
+  });
+
+  test("a fraction of a serving is rejected", async () => {
+    await expectRejected(
+      `INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time) VALUES ('user_ada', 'Soup', 'A bowl', 'Italian', '1.5', '30 mins')`,
       "22P02",
     );
   });
 
-  test("servings and cook time at the bounds are kept", async () => {
+  test("servings at the bounds and written cook times are kept", async () => {
     await client.exec(`
-      INSERT INTO recipes (user_id, title, description, servings, cook_time_minutes)
-      VALUES ('user_ada', 'Bounds', 'A short bake', 1, 999)
+      INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time)
+      VALUES ('user_ada', 'Bounds', 'A short bake', '${sixtyCharacters}', 1, '1 hour')
     `);
     await client.exec(`
-      INSERT INTO recipes (user_id, title, description, servings, cook_time_minutes)
-      VALUES ('user_ada', 'Full table', 'A long lunch', 99, 1)
+      INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time)
+      VALUES ('user_ada', 'Full table', 'A long lunch', 'Hong Kong', 99, '1 hours 30 mins')
+    `);
+    await client.exec(`
+      INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time)
+      VALUES ('user_ada', 'Half hours', 'A slow stew', 'Italian', 4, '1.5 hours')
+    `);
+    await client.exec(`
+      INSERT INTO recipes (user_id, title, description, cuisine, servings, cook_time)
+      VALUES ('user_ada', 'Untrimmed', 'A note', 'Italian', 4, '  30 mins  ')
     `);
 
     const saved = await client.query<{
       title: string;
+      cuisine: string;
       servings: number;
-      cook_time_minutes: number;
+      cook_time: string;
     }>(`
-      SELECT title, servings, cook_time_minutes
+      SELECT title, cuisine, servings, cook_time
       FROM recipes
-      WHERE title IN ('Bounds', 'Full table')
+      WHERE title IN ('Bounds', 'Full table', 'Half hours', 'Untrimmed')
       ORDER BY title
     `);
 
     assert.deepEqual(saved.rows, [
-      { title: "Bounds", servings: 1, cook_time_minutes: 999 },
-      { title: "Full table", servings: 99, cook_time_minutes: 1 },
+      {
+        title: "Bounds",
+        cuisine: sixtyCharacters,
+        servings: 1,
+        cook_time: "1 hour",
+      },
+      {
+        title: "Full table",
+        cuisine: "Hong Kong",
+        servings: 99,
+        cook_time: "1 hours 30 mins",
+      },
+      {
+        title: "Half hours",
+        cuisine: "Italian",
+        servings: 4,
+        cook_time: "1.5 hours",
+      },
+      {
+        title: "Untrimmed",
+        cuisine: "Italian",
+        servings: 4,
+        cook_time: "  30 mins  ",
+      },
     ]);
   });
 });
@@ -225,6 +285,27 @@ const mergeName = () => {
   return migrationNames().find((name) => name.endsWith("_one_ingredients_list"));
 };
 
+const cuisineMigrationName = () => {
+  return migrationNames().find((name) =>
+    name.endsWith("_cuisine_and_cook_time_text"),
+  );
+};
+
+const runCuisineMigration = async (next: PGlite) => {
+  const name = cuisineMigrationName();
+  assert.ok(name, "the cuisine and cook time migration is missing");
+  const db = drizzle({ client: next });
+  const statements = statementsIn(
+    readFileSync(join(migrationsFolder, name, "migration.sql"), "utf8"),
+  );
+
+  await db.transaction(async (tx) => {
+    for (const statement of statements) {
+      await tx.execute(sql.raw(statement));
+    }
+  });
+};
+
 const runMerge = async (next: PGlite) => {
   const name = mergeName();
   assert.ok(name, "the ingredients merge migration is missing");
@@ -239,6 +320,45 @@ const runMerge = async (next: PGlite) => {
     }
   });
 };
+
+describe("cuisine and cook time text migration", () => {
+  test("a saved recipe stops the migration and is not deleted", async () => {
+    const name = cuisineMigrationName();
+    assert.ok(name);
+    const next = await openDatabase(name);
+    const created = await next.query<{ id: number }>(`
+      INSERT INTO recipes (user_id, title, description, servings, cook_time_minutes)
+      VALUES ('user_ada', 'Soup', 'A bowl', 4, 30)
+      RETURNING id
+    `);
+    const recipeId = created.rows[0]?.id;
+    assert.equal(typeof recipeId, "number");
+
+    try {
+      await runCuisineMigration(next);
+      assert.fail("the migration should have stopped");
+    } catch (error) {
+      assert.match(
+        errorText(error),
+        new RegExp(`sample recipe ids: ${recipeId}`),
+      );
+      assert.match(errorText(error), /does not delete recipes/);
+    }
+
+    const kept = await next.query<{
+      id: number;
+      title: string;
+      cook_time_minutes: number;
+    }>(`
+      SELECT id, title, cook_time_minutes
+      FROM recipes
+      WHERE id = ${recipeId}
+    `);
+    assert.deepEqual(kept.rows, [
+      { id: recipeId, title: "Soup", cook_time_minutes: 30 },
+    ]);
+  }, 60_000);
+});
 
 describe("one ingredients list migration", () => {
   test("a merged list over 50 stops the migration and names the recipe", async () => {
