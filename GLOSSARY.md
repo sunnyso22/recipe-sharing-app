@@ -64,12 +64,16 @@ _Avoid_: post, dish, meal
 A named item and the quantity a recipe uses.
 _Avoid_: seasoning, component
 
+**Cuisine**:
+The country or region a recipe comes from.
+_Avoid_: origin
+
 **Servings**:
 The number of people a recipe is written for.
 _Avoid_: portions, yield, scale, batch size
 
 **Cook time**:
-The minutes a recipe takes to cook.
+The time a recipe takes to cook, as the owner writes it.
 _Avoid_: prep time, total time, active time, duration
 
 **Instruction**:

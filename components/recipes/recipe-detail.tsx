@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
 import { RecipeCover } from "@/components/recipes/recipe-cover";
 import {
   RecipeEngagement,
@@ -19,12 +20,6 @@ import { getRecipeByParam, type RecipeDetails } from "@/db/queries/recipes";
 import { returnPathFor } from "@/lib/auth/policy";
 import { getSignedInUser } from "@/lib/auth/session";
 import { initialsFromName } from "@/lib/names";
-
-const metadataLine = (servings: number, cookTimeMinutes: number) => {
-  const servingLabel = servings === 1 ? "1 serving" : `${servings} servings`;
-
-  return `${servingLabel} · ${cookTimeMinutes} min`;
-};
 
 const RecipeEngagementLoader = async ({
   recipeId,
@@ -80,9 +75,6 @@ const RecipeDetail = async ({
           <p className="text-lg leading-relaxed text-muted-foreground">
             {recipe.description}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {metadataLine(recipe.servings, recipe.cookTimeMinutes)}
-          </p>
           <div className="mt-auto flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-2 pe-8">
               <Avatar aria-hidden>
@@ -102,11 +94,28 @@ const RecipeDetail = async ({
         </header>
       </div>
 
-      <RecipeQuantityList
-        title="Ingredients"
-        items={recipe.ingredients}
-        emptyLabel="No ingredients listed."
-      />
+      <div className={overviewLayoutClassName}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">
+              <h2>Overview</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul>
+              <OverviewFact label="Cuisine" value={recipe.cuisine} />
+              <OverviewFact label="Servings" value={recipe.servings} />
+              <OverviewFact label="Cook time" value={recipe.cookTime} />
+            </ul>
+          </CardContent>
+        </Card>
+
+        <RecipeQuantityList
+          title="Ingredients"
+          items={recipe.ingredients}
+          emptyLabel="No ingredients listed."
+        />
+      </div>
 
       <Card>
         <CardHeader>
@@ -134,6 +143,21 @@ const RecipeDetail = async ({
         </CardContent>
       </Card>
     </article>
+  );
+};
+
+const OverviewFact = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) => {
+  return (
+    <li className="flex items-baseline justify-between gap-4 border-b border-border py-3 last:border-b-0">
+      <span>{label}</span>
+      <span className="shrink-0 text-muted-foreground">{value}</span>
+    </li>
   );
 };
 
@@ -197,7 +221,10 @@ const RecipeDetailSkeleton = () => {
           </div>
         </div>
       </div>
-      <div className="h-48 animate-pulse rounded-4xl bg-muted" />
+      <div className={overviewLayoutClassName}>
+        <div className="h-48 animate-pulse rounded-4xl bg-muted" />
+        <div className="h-48 animate-pulse rounded-4xl bg-muted" />
+      </div>
       <div className="h-56 animate-pulse rounded-4xl bg-muted" />
     </div>
   );

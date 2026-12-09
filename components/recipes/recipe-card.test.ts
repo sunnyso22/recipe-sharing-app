@@ -12,7 +12,7 @@ mock.module("@/app/recipes/[id]/actions", () => ({
 
 const { RecipeCard } = await import("@/components/recipes/recipe-card");
 
-test("a recipe card shows the title without servings or cook time", () => {
+test("a recipe card shows the title without cuisine, servings, or cook time", () => {
   const html = renderToStaticMarkup(
     createElement(RecipeCard, {
       id: 7,
@@ -25,6 +25,9 @@ test("a recipe card shows the title without servings or cook time", () => {
   const text = html.replace(/<[^>]+>/g, "");
 
   assert.match(text, /Tomato soup/);
+  assert.equal(text.includes("Cuisine"), false);
+  assert.equal(text.includes("Servings"), false);
+  assert.equal(text.includes("Cook time"), false);
   assert.equal(text.includes("servings"), false);
   assert.equal(text.includes("serving"), false);
   assert.equal(text.includes("min"), false);

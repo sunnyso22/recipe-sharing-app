@@ -43,11 +43,14 @@ mock.module("@/app/recipes/new/actions", () => ({
   createRecipeAction: async () => ({ message: "" }),
 }));
 
-const { RecipeForm } = await import("@/components/recipes/recipe-form");
+const { RecipeForm, RecipeFormSkeleton } = await import(
+  "@/components/recipes/recipe-form"
+);
 
 type SubmittedRecipe = {
+  cuisine: string;
   servings: string;
-  cookTimeMinutes: string;
+  cookTime: string;
 };
 
 const submitted: SubmittedRecipe[] = [];
@@ -57,8 +60,9 @@ const recordingAction = async (
   values: SubmittedRecipe,
 ) => {
   submitted.push({
+    cuisine: values.cuisine,
     servings: values.servings,
-    cookTimeMinutes: values.cookTimeMinutes,
+    cookTime: values.cookTime,
   });
   return { message: "" };
 };
@@ -113,8 +117,9 @@ const setControlValue = (
 };
 
 const fillRecipe = (values: {
+  cuisine?: string;
   servings?: string;
-  cookTimeMinutes?: string;
+  cookTime?: string;
 }) => {
   setControlValue(control("title"), "Tomato soup");
   setControlValue(control("description"), "A weeknight pot.");
@@ -122,12 +127,16 @@ const fillRecipe = (values: {
   setControlValue(control("ingredients.0.quantity"), "4");
   setControlValue(control("instructions.0.description"), "Simmer until thick.");
 
+  if (values.cuisine !== undefined) {
+    setControlValue(control("cuisine"), values.cuisine);
+  }
+
   if (values.servings !== undefined) {
     setControlValue(control("servings"), values.servings);
   }
 
-  if (values.cookTimeMinutes !== undefined) {
-    setControlValue(control("cookTimeMinutes"), values.cookTimeMinutes);
+  if (values.cookTime !== undefined) {
+    setControlValue(control("cookTime"), values.cookTime);
   }
 };
 
@@ -167,32 +176,57 @@ const submitForm = async (root: Root) => {
 
 const text = () => document.body.textContent ?? "";
 
-describe("recipe form servings and cook time", () => {
+const sixtyCharacters =
+  "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefgh";
+const sixtyOneCharacters =
+  "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghi";
+
+describe("recipe form cuisine, servings, and cook time", () => {
   beforeEach(() => {
     submitted.length = 0;
     document.body.replaceChildren();
   });
 
-  test("servings and cook time sit under the description, two-up from sm, on a numeric keypad", () => {
+  test("overview sits on the left of ingredients, with cuisine, servings, and cook time stacked", () => {
     const html = markup();
     const descriptionAt = html.indexOf('id="description"');
+    const overviewAt = html.indexOf(">Overview<");
+    const cuisineAt = html.indexOf('id="cuisine"');
     const servingsAt = html.indexOf('id="servings"');
-    const cookTimeAt = html.indexOf('id="cookTimeMinutes"');
+    const cookTimeAt = html.indexOf('id="cookTime"');
+    const ingredientsAt = html.indexOf(">Ingredients<");
+    const instructionsAt = html.indexOf(">Instructions<");
 
     assert.ok(descriptionAt >= 0);
-    assert.ok(servingsAt > descriptionAt);
+    assert.ok(overviewAt > descriptionAt);
+    assert.ok(cuisineAt > overviewAt);
+    assert.ok(servingsAt > cuisineAt);
     assert.ok(cookTimeAt > servingsAt);
+    assert.ok(ingredientsAt > cookTimeAt);
+    assert.ok(instructionsAt > ingredientsAt);
+    assert.match(html, /for="cuisine"[^>]*>Cuisine</);
     assert.match(html, /for="servings"[^>]*>Servings</);
-    assert.match(html, /for="cookTimeMinutes"[^>]*>Cook time \(minutes\)</);
-    assert.match(
-      html,
-      /sm:grid-cols-2[\s\S]*id="servings"[\s\S]*id="cookTimeMinutes"/,
-    );
+    assert.match(html, /for="cookTime"[^>]*>Cook time</);
+    assert.equal(html.includes("Cook time (minutes)"), false);
+    assert.match(html, /id="cookTime"[^>]*placeholder="30 mins"/);
+    assert.equal(/id="cookTime"[^>]*inputMode="numeric"/.test(html), false);
     assert.match(html, /<input\b[^>]*id="servings"[^>]*inputMode="numeric"/);
     assert.match(
       html,
-      /<input\b[^>]*id="cookTimeMinutes"[^>]*inputMode="numeric"/,
+      /lg:grid-cols-\[1fr_2fr\][\s\S]*Overview[\s\S]*Ingredients/,
     );
+    assert.equal(
+      /sm:grid-cols-2[\s\S]*id="servings"[\s\S]*id="cookTime"/.test(html),
+      false,
+    );
+  });
+
+  test("the loading form keeps overview beside ingredients on a wide screen", () => {
+    const html = renderToStaticMarkup(createElement(RecipeFormSkeleton));
+
+    assert.match(html, /lg:grid-cols-\[1\.15fr_0\.85fr\]/);
+    assert.match(html, /lg:grid-cols-\[1fr_2fr\]/);
+    assert.equal(/sm:grid-cols-2/.test(html), false);
   });
 
   test("a recipe has one ingredients list and no seasonings list", () => {
@@ -203,70 +237,142 @@ describe("recipe form servings and cook time", () => {
     assert.equal(html.includes("seasonings"), false);
   });
 
-  test("blank servings and cook time are rejected and not saved", async () => {
+  test("blank cuisine, servings, and cook time are rejected and not saved", async () => {
     const root = await renderForm();
     fillRecipe({});
     await submitForm(root);
 
+    assert.match(text(), /Enter the cuisine\./);
     assert.match(text(), /Enter the servings\./);
     assert.match(text(), /Enter the cook time\./);
     assert.deepEqual(submitted, []);
   });
 
-  test("zero, negatives, fractions, and text are rejected", async () => {
-    const rejected = [
-      { servings: "0", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
-      { servings: "-1", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
-      { servings: "1.5", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
-      { servings: "two", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
-      { servings: "00", cookTimeMinutes: "30", message: "Enter a whole number from 1 to 99." },
-      { servings: "4", cookTimeMinutes: "0", message: "Enter a whole number from 1 to 999." },
-      { servings: "4", cookTimeMinutes: "-5", message: "Enter a whole number from 1 to 999." },
-      { servings: "4", cookTimeMinutes: "30.5", message: "Enter a whole number from 1 to 999." },
-      { servings: "4", cookTimeMinutes: "soon", message: "Enter a whole number from 1 to 999." },
-    ];
+  test("whitespace-only cuisine and cook time are rejected and not saved", async () => {
+    const root = await renderForm();
+    fillRecipe({ cuisine: "   ", servings: "4", cookTime: " \t " });
+    await submitForm(root);
 
-    for (const attempt of rejected) {
+    assert.match(text(), /Enter the cuisine\./);
+    assert.match(text(), /Enter the cook time\./);
+    assert.deepEqual(submitted, []);
+  });
+
+  test("zero, negatives, fractions, and text servings are rejected", async () => {
+    const rejected = ["0", "-1", "1.5", "two", "00", "100"];
+
+    for (const servings of rejected) {
       submitted.length = 0;
       document.body.replaceChildren();
       const root = await renderForm();
-      fillRecipe(attempt);
+      fillRecipe({ cuisine: "Italian", servings, cookTime: "30 mins" });
       await submitForm(root);
 
-      assert.match(text(), new RegExp(attempt.message.replaceAll(".", "\\.")));
+      assert.match(text(), /Enter a whole number from 1 to 99\./);
       assert.deepEqual(submitted, []);
     }
   });
 
-  test("servings above 99 and cook time above 999 are rejected", async () => {
+  test("cuisine and cook time over 60 characters are rejected", async () => {
     const root = await renderForm();
-    fillRecipe({ servings: "100", cookTimeMinutes: "1000" });
+    fillRecipe({
+      cuisine: sixtyOneCharacters,
+      servings: "4",
+      cookTime: "30 mins",
+    });
     await submitForm(root);
 
-    assert.match(text(), /Enter a whole number from 1 to 99\./);
-    assert.match(text(), /Enter a whole number from 1 to 999\./);
+    assert.match(text(), /Use 60 characters or fewer\./);
+    assert.deepEqual(submitted, []);
+
+    submitted.length = 0;
+    document.body.replaceChildren();
+    const cookTimeRoot = await renderForm();
+    fillRecipe({
+      cuisine: "Italian",
+      servings: "4",
+      cookTime: sixtyOneCharacters,
+    });
+    await submitForm(cookTimeRoot);
+
+    assert.match(text(), /Use 60 characters or fewer\./);
     assert.deepEqual(submitted, []);
   });
 
-  test("whole numbers at the bounds are saved", async () => {
-    const root = await renderForm();
-    fillRecipe({ servings: " 99 ", cookTimeMinutes: "999" });
-    await submitForm(root);
+  test("written cook times are saved after trim, without becoming minutes", async () => {
+    const saved = [
+      {
+        cuisine: "  Italian  ",
+        cookTime: "  1 hour  ",
+        expectedCuisine: "Italian",
+        expectedCookTime: "1 hour",
+      },
+      {
+        cuisine: "Cantonese",
+        cookTime: " 1.5 hours ",
+        expectedCuisine: "Cantonese",
+        expectedCookTime: "1.5 hours",
+      },
+      {
+        cuisine: " Hong Kong ",
+        cookTime: "  1 hours 30 mins  ",
+        expectedCuisine: "Hong Kong",
+        expectedCookTime: "1 hours 30 mins",
+      },
+    ];
 
-    assert.deepEqual(submitted, [{ servings: "99", cookTimeMinutes: "999" }]);
+    for (const attempt of saved) {
+      submitted.length = 0;
+      document.body.replaceChildren();
+      const root = await renderForm();
+      fillRecipe({
+        cuisine: attempt.cuisine,
+        servings: "4",
+        cookTime: attempt.cookTime,
+      });
+      await submitForm(root);
+
+      assert.deepEqual(submitted, [
+        {
+          cuisine: attempt.expectedCuisine,
+          servings: "4",
+          cookTime: attempt.expectedCookTime,
+        },
+      ]);
+    }
   });
 
-  test("a leading zero is saved as the whole number", async () => {
+  test("a 60 character cuisine and cook time are saved", async () => {
     const root = await renderForm();
-    fillRecipe({ servings: "01", cookTimeMinutes: "009" });
+    fillRecipe({
+      cuisine: sixtyCharacters,
+      servings: " 99 ",
+      cookTime: sixtyCharacters,
+    });
     await submitForm(root);
 
-    assert.deepEqual(submitted, [{ servings: "1", cookTimeMinutes: "9" }]);
+    assert.deepEqual(submitted, [
+      {
+        cuisine: sixtyCharacters,
+        servings: "99",
+        cookTime: sixtyCharacters,
+      },
+    ]);
+  });
+
+  test("servings drops a leading zero and cook time keeps one", async () => {
+    const root = await renderForm();
+    fillRecipe({ cuisine: "Italian", servings: "01", cookTime: "009" });
+    await submitForm(root);
+
+    assert.deepEqual(submitted, [
+      { cuisine: "Italian", servings: "1", cookTime: "009" },
+    ]);
   });
 
   test("a blank ingredient row asks for an ingredient and is not saved", async () => {
     const root = await renderForm();
-    fillRecipe({ servings: "4", cookTimeMinutes: "30" });
+    fillRecipe({ cuisine: "Italian", servings: "4", cookTime: "30 mins" });
     setControlValue(control("ingredients.0.name"), "");
     await submitForm(root);
 
@@ -279,8 +385,9 @@ describe("recipe form servings and cook time", () => {
     const root = await renderForm({
       title: "Tomato soup",
       description: "A weeknight pot.",
+      cuisine: "Italian",
       servings: "4",
-      cookTimeMinutes: "30",
+      cookTime: "30 mins",
       ingredients: [],
       instructions: [{ description: "Simmer until thick." }],
     });
@@ -299,8 +406,9 @@ describe("recipe form servings and cook time", () => {
     const root = await renderForm({
       title: "Tomato soup",
       description: "A weeknight pot.",
+      cuisine: "Italian",
       servings: "4",
-      cookTimeMinutes: "30",
+      cookTime: "30 mins",
       ingredients,
       instructions: [{ description: "Simmer until thick." }],
     });

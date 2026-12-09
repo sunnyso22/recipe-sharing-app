@@ -2,7 +2,8 @@ import * as z from "zod";
 
 import { firstIssueMessage } from "@/lib/forms";
 import {
-  COOK_TIME_MAX,
+  COOK_TIME_LIMIT,
+  CUISINE_LIMIT,
   DESCRIPTION_LIMIT,
   INSTRUCTION_LIMIT,
   LIST_LIMIT,
@@ -10,12 +11,12 @@ import {
   TEXT_LIMIT,
 } from "@/lib/recipes/limits";
 
-const limitedText = (emptyMessage: string) => {
+const limitedText = (emptyMessage: string, limit = TEXT_LIMIT) => {
   return z
     .string()
     .trim()
     .min(1, emptyMessage)
-    .max(TEXT_LIMIT, `Use ${TEXT_LIMIT} characters or fewer.`);
+    .max(limit, `Use ${limit} characters or fewer.`);
 };
 
 const quantitySchema = (emptyName: string) => {
@@ -55,16 +56,13 @@ const recipeFormSchema = z.object({
     .trim()
     .min(1, "Enter a description.")
     .max(DESCRIPTION_LIMIT, `Use ${DESCRIPTION_LIMIT} characters or fewer.`),
+  cuisine: limitedText("Enter the cuisine.", CUISINE_LIMIT),
   servings: wholeNumber(
     "Enter the servings.",
     `Enter a whole number from 1 to ${SERVINGS_MAX}.`,
     SERVINGS_MAX,
   ),
-  cookTimeMinutes: wholeNumber(
-    "Enter the cook time.",
-    `Enter a whole number from 1 to ${COOK_TIME_MAX}.`,
-    COOK_TIME_MAX,
-  ),
+  cookTime: limitedText("Enter the cook time.", COOK_TIME_LIMIT),
   ingredients: z
     .array(ingredientsSchema)
     .min(1, "Enter an ingredient.")
@@ -96,6 +94,8 @@ const recipeFormError = (error: z.ZodError): RecipeFormState => {
 };
 
 export {
+  COOK_TIME_LIMIT,
+  CUISINE_LIMIT,
   DESCRIPTION_LIMIT,
   emptyInstruction,
   emptyQuantity,
