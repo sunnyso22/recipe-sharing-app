@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
 
 import { Toaster } from "@/components/ui/sonner";
@@ -9,7 +10,12 @@ import {
   readQueuedToast,
 } from "@/lib/toast-cookie";
 
-const AppToaster = () => {
+// The root layout keeps this mounted across a client redirect, so the queued
+// toast has to be read again when the path changes. A full document load still
+// reads it on the first mount.
+const QueuedToasts = () => {
+  const pathname = usePathname();
+
   useEffect(() => {
     const queued = readQueuedToast(document.cookie);
 
@@ -25,9 +31,20 @@ const AppToaster = () => {
     }
 
     toast(queued.message);
-  }, []);
+  }, [pathname]);
 
-  return <Toaster closeButton duration={4000} position="top-center" />;
+  return null;
+};
+
+const AppToaster = () => {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <QueuedToasts />
+      </Suspense>
+      <Toaster closeButton duration={4000} position="top-center" />
+    </>
+  );
 };
 
 export { AppToaster };

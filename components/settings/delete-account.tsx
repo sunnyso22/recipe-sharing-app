@@ -3,7 +3,6 @@
 import type { AlertDialogRootActions } from "@base-ui/react/alert-dialog";
 import { Trash2 } from "lucide-react";
 import { useActionState, useRef } from "react";
-import { toast } from "sonner";
 
 import { deleteAccountAction } from "@/app/settings/actions";
 import {
@@ -36,24 +35,12 @@ import {
   initialSettingsFormState,
   type SettingsFormState,
 } from "@/lib/settings/form";
-
-const reportDelete = async (
-  state: SettingsFormState,
-  formData: FormData,
-): Promise<SettingsFormState> => {
-  const next = await deleteAccountAction(state, formData);
-
-  if (next.message) {
-    toast(next.message);
-    return { ...next, message: "" };
-  }
-
-  return next;
-};
+import { toastActionMessage } from "@/lib/toast-action";
 
 const DeleteAccount = () => {
   const [state, formAction, pending] = useActionState(
-    reportDelete,
+    (formState: SettingsFormState, formData: FormData) =>
+      toastActionMessage(deleteAccountAction(formState, formData)),
     initialSettingsFormState,
   );
   const dialogActionsRef = useRef<AlertDialogRootActions | null>(null);

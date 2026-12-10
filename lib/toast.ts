@@ -1,25 +1,21 @@
 import { cookies } from "next/headers";
 
-import { encodeQueuedToast, toastCookieName } from "@/lib/toast-cookie";
+import {
+  encodeQueuedToast,
+  toastCookieName,
+  toastCookieOptions,
+} from "@/lib/toast-cookie";
 
-const queueToast = async (
-  message: string,
-  options?: { untilClosed?: boolean },
-) => {
+const queueToast = async (message: string) => {
   const store = await cookies();
 
   store.set(
     toastCookieName,
     encodeQueuedToast({
       message,
-      untilClosed: options?.untilClosed === true,
+      untilClosed: false,
     }),
-    {
-      httpOnly: false,
-      maxAge: 60,
-      path: "/",
-      sameSite: "lax",
-    },
+    toastCookieOptions,
   );
 };
 

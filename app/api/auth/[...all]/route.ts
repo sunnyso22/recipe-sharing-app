@@ -1,7 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 
 import { auth } from "@/lib/auth/auth";
-import { encodeQueuedToast, toastCookieName } from "@/lib/toast-cookie";
+import { encodeQueuedToast, queuedToastSetCookie } from "@/lib/toast-cookie";
 
 const handler = toNextJsHandler(auth);
 
@@ -59,9 +59,9 @@ const invalidConfirmation =
 const emailConfirmed = "Email confirmed.";
 
 const queuedToastCookie = (message: string) => {
-  return `${toastCookieName}=${encodeURIComponent(
+  return queuedToastSetCookie(
     encodeQueuedToast({ message, untilClosed: true }),
-  )}; Max-Age=60; Path=/; SameSite=Lax`;
+  );
 };
 
 const withQueuedToast = (response: Response, message: string) => {
