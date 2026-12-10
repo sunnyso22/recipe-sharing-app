@@ -2,6 +2,7 @@
 
 import { Bookmark, Heart } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import {
   setRecipeBookmarkAction,
@@ -111,8 +112,11 @@ const RecipeEngagement = ({
                   returnPath,
                 );
                 if (result.message) {
-                  setMessage(result.message);
+                  toast(result.message);
+                  return;
                 }
+
+                toast(pressed ? "Recipe bookmarked." : "Bookmark removed.");
               });
             }}
           >
