@@ -6,6 +6,7 @@ import { setRecipeBookmark, setRecipeLike } from "@/db/queries/engagement";
 import { deleteRecipe } from "@/db/queries/recipes";
 import { getSignedInUser, requireSignedInUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
+import { removeRecipeImage } from "@/lib/recipes/image-store";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
 import { queueToast } from "@/lib/toast";
 
@@ -31,14 +32,24 @@ const deleteRecipeAction = async (
     return { message: deleteFailure };
   }
 
+  let deleted: { imagePath: string } | null;
+
   try {
-    const deleted = await deleteRecipe(recipeId, user.id);
+    deleted = await deleteRecipe(recipeId, user.id);
 
     if (!deleted) {
       return { message: deleteFailure };
     }
   } catch {
     return { message: deleteFailure };
+  }
+
+  if (deleted.imagePath) {
+    try {
+      await removeRecipeImage(deleted.imagePath);
+    } catch {
+      // The recipe row is already gone. A failed cleanup still reports that.
+    }
   }
 
   revalidateRecipe(recipeId);

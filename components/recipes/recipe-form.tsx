@@ -99,7 +99,7 @@ const RecipeForm = ({
   action = createRecipeAction,
   defaultValues = emptyRecipe,
   submitLabel = "Save recipe",
-  imageRequired = true,
+  savedRecipeImage,
 }: {
   action?: (
     state: RecipeFormState,
@@ -107,7 +107,10 @@ const RecipeForm = ({
   ) => Promise<RecipeFormState>;
   defaultValues?: RecipeFormValues;
   submitLabel?: string;
-  imageRequired?: boolean;
+  savedRecipeImage?: {
+    src: string;
+    alt: string;
+  };
 }) => {
   const [, submitRecipe, pending] = useActionState(
     (state: RecipeFormState, values: RecipeFormSubmission) =>
@@ -169,7 +172,7 @@ const RecipeForm = ({
       noValidate
       className="flex flex-col gap-8"
       onSubmit={(event) => {
-        const imageMissing = imageRequired && !recipeImage;
+        const imageMissing = !savedRecipeImage && !recipeImage;
 
         if (imageMissing) {
           setPreviewMessage("Add a recipe image.");
@@ -196,12 +199,12 @@ const RecipeForm = ({
               fileInput.current?.click();
             }}
           >
-            {previewUrl ? (
-              // A blob preview is not an optimized remote image.
+            {previewUrl || savedRecipeImage ? (
+              // The saved recipe image is served by this app. A replacement is a blob.
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={previewUrl}
-                alt=""
+                src={previewUrl || savedRecipeImage?.src}
+                alt={previewUrl ? "" : (savedRecipeImage?.alt ?? "")}
                 className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (

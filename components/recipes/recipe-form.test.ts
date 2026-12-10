@@ -159,7 +159,7 @@ const fillRecipe = (values: {
 
 const renderForm = async (
   defaultValues?: Parameters<typeof RecipeForm>[0]["defaultValues"],
-  options?: { imageRequired?: boolean },
+  options?: { savedRecipeImage?: { src: string; alt: string } },
 ) => {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -170,7 +170,7 @@ const renderForm = async (
       createElement(RecipeForm, {
         action: recordingAction,
         defaultValues,
-        imageRequired: options?.imageRequired,
+        savedRecipeImage: options?.savedRecipeImage,
       }),
     );
   });
@@ -676,7 +676,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
     );
   });
 
-  test("an edit can be saved without choosing a new recipe image", async () => {
+  test("an edit shows the saved recipe image and can be saved without choosing a new one", async () => {
     const root = await renderForm(
       {
         title: "Tomato soup",
@@ -687,15 +687,32 @@ describe("recipe form cuisine, servings, and cook time", () => {
         ingredients: [{ name: "Tomatoes", quantity: "4" }],
         instructions: [{ description: "Simmer until thick." }],
       },
-      { imageRequired: false },
+      {
+        savedRecipeImage: {
+          src: "/recipes/7/image",
+          alt: "Tomato soup",
+        },
+      },
     );
-    await submitForm(root);
+    const image = recipeImagePreview().querySelector("img");
 
-    assert.equal(recipeImagePreview().querySelector("img"), null);
+    assert.ok(image instanceof HTMLElement);
+    assert.equal(image.getAttribute("src"), "/recipes/7/image");
+    assert.equal(image.getAttribute("alt"), "Tomato soup");
+    assert.match(image.className, /object-cover/);
+    assert.match(recipeImagePreview().className, /aspect-3\/2/);
+    assert.match(recipeImagePreview().className, /overflow-hidden/);
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Upload a recipe image"),
+      false,
+    );
     assert.equal(
       recipeImagePreview().innerHTML.includes("recipe-placeholder"),
       false,
     );
+
+    await submitForm(root);
+
     assert.equal(
       recipeImagePreview().textContent?.includes("Add a recipe image."),
       false,
@@ -704,6 +721,227 @@ describe("recipe form cuisine, servings, and cook time", () => {
       { cuisine: "Italian", servings: "4", cookTime: "30 mins" },
     ]);
     assert.deepEqual(submittedImages, [null]);
+  });
+
+  test("clicking the saved recipe image opens the file picker and an accepted file replaces the preview only", async () => {
+    const root = await renderForm(
+      {
+        title: "Tomato soup",
+        description: "A weeknight pot.",
+        cuisine: "Italian",
+        servings: "4",
+        cookTime: "30 mins",
+        ingredients: [{ name: "Tomatoes", quantity: "4" }],
+        instructions: [{ description: "Simmer until thick." }],
+      },
+      {
+        savedRecipeImage: {
+          src: "/recipes/7/image",
+          alt: "Tomato soup",
+        },
+      },
+    );
+    const preview = recipeImagePreview();
+    const input = document.querySelector('input[type="file"]');
+    assert.ok(input instanceof HTMLInputElement);
+    let opened = 0;
+    input.click = () => {
+      opened += 1;
+    };
+
+    await act(async () => {
+      preview.click();
+    });
+    assert.equal(opened, 1);
+
+    const file = new File([Uint8Array.from([1, 2, 3, 4])], "soup.jpg", {
+      type: "image/jpeg",
+    });
+    chooseFile(file);
+
+    const image = preview.querySelector("img");
+    assert.ok(image instanceof HTMLElement);
+    assert.match(image.getAttribute("src") ?? "", /^blob:/);
+    assert.notEqual(image.getAttribute("src"), "/recipes/7/image");
+    assert.equal(image.getAttribute("alt"), "");
+    assert.deepEqual(submitted, []);
+    assert.deepEqual(submittedImages, []);
+
+    await act(async () => {
+      preview.click();
+    });
+    assert.equal(opened, 2);
+
+    await submitForm(root);
+
+    assert.deepEqual(submittedImages, [
+      { name: "soup.jpg", type: "image/jpeg", size: 4 },
+    ]);
+    assert.match(
+      preview.querySelector("img")?.getAttribute("src") ?? "",
+      /^blob:/,
+    );
+  });
+
+  test("a rejected file on edit leaves the recipe image and shows the same sentences", async () => {
+    await renderForm(
+      {
+        title: "Tomato soup",
+        description: "A weeknight pot.",
+        cuisine: "Italian",
+        servings: "4",
+        cookTime: "30 mins",
+        ingredients: [{ name: "Tomatoes", quantity: "4" }],
+        instructions: [{ description: "Simmer until thick." }],
+      },
+      {
+        savedRecipeImage: {
+          src: "/recipes/7/image",
+          alt: "Tomato soup",
+        },
+      },
+    );
+    const fiveMegabytes = 5 * 1024 * 1024;
+    const imageFile = (name: string, type: string, size: number) => {
+      return new File([new Uint8Array(size)], name, { type });
+    };
+    const previewSrc = () => {
+      return recipeImagePreview().querySelector("img")?.getAttribute("src") ?? "";
+    };
+
+    chooseFile(imageFile("anim.gif", "image/gif", 32));
+    assert.equal(previewSrc(), "/recipes/7/image");
+    assert.equal(
+      recipeImagePreview().querySelector("img")?.getAttribute("alt"),
+      "Tomato soup",
+    );
+    assert.match(
+      recipeImagePreview().textContent ?? "",
+      /Use a JPEG, PNG, or WebP image\./,
+    );
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Use an image of 5 MB or smaller."),
+      false,
+    );
+
+    chooseFile(imageFile("full.jpg", "image/jpeg", fiveMegabytes));
+    const fullSrc = previewSrc();
+    assert.match(fullSrc, /^blob:/);
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Use a JPEG, PNG, or WebP image."),
+      false,
+    );
+
+    chooseFile(imageFile("notes.txt", "text/plain", 8));
+    assert.equal(previewSrc(), fullSrc);
+    assert.match(
+      recipeImagePreview().textContent ?? "",
+      /Use a JPEG, PNG, or WebP image\./,
+    );
+
+    chooseFile(imageFile("huge.jpg", "image/jpeg", fiveMegabytes + 1));
+    assert.equal(previewSrc(), fullSrc);
+    assert.match(
+      recipeImagePreview().textContent ?? "",
+      /Use an image of 5 MB or smaller\./,
+    );
+
+    chooseFile(imageFile("soup.png", "image/png", 16));
+    const pngSrc = previewSrc();
+    assert.match(pngSrc, /^blob:/);
+    assert.notEqual(pngSrc, fullSrc);
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Use an image of 5 MB or smaller."),
+      false,
+    );
+
+    chooseFile(imageFile("soup.webp", "image/webp", fiveMegabytes));
+    assert.match(previewSrc(), /^blob:/);
+    assert.notEqual(previewSrc(), pngSrc);
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Use a JPEG, PNG, or WebP image."),
+      false,
+    );
+    assert.deepEqual(submitted, []);
+  });
+
+  test("an edit has no way to clear the recipe image, including drag and drop", async () => {
+    await renderForm(
+      {
+        title: "Tomato soup",
+        description: "A weeknight pot.",
+        cuisine: "Italian",
+        servings: "4",
+        cookTime: "30 mins",
+        ingredients: [{ name: "Tomatoes", quantity: "4" }],
+        instructions: [{ description: "Simmer until thick." }],
+      },
+      {
+        savedRecipeImage: {
+          src: "/recipes/7/image",
+          alt: "Tomato soup",
+        },
+      },
+    );
+    const preview = recipeImagePreview();
+    const labels = [...document.querySelectorAll("button")].map((button) => {
+      return button.getAttribute("aria-label") ?? button.textContent ?? "";
+    });
+
+    assert.equal(document.body.textContent?.includes("Remove image"), false);
+    assert.equal(document.body.textContent?.includes("Remove recipe image"), false);
+    assert.equal(
+      labels.some((label) => /remove/i.test(label) && /image/i.test(label)),
+      false,
+    );
+
+    const dropped = new File([Uint8Array.from([1])], "other.jpg", {
+      type: "image/jpeg",
+    });
+    await act(async () => {
+      preview.dispatchEvent(
+        Object.assign(new dom.Event("drop", { bubbles: true }), {
+          dataTransfer: { files: [dropped] },
+        }),
+      );
+    });
+
+    assert.equal(
+      preview.querySelector("img")?.getAttribute("src"),
+      "/recipes/7/image",
+    );
+
+    const input = document.querySelector('input[type="file"]');
+    assert.ok(input instanceof HTMLInputElement);
+    Object.defineProperty(input, "files", {
+      configurable: true,
+      value: { length: 0, item: () => null },
+    });
+    const propsKey = Object.keys(input).find((key) =>
+      key.startsWith("__reactProps"),
+    );
+    const props = propsKey
+      ? (
+          input as unknown as Record<
+            string,
+            { onChange?: (event: unknown) => void } | undefined
+          >
+        )[propsKey]
+      : undefined;
+
+    act(() => {
+      props?.onChange?.({
+        target: input,
+        currentTarget: input,
+      });
+    });
+
+    assert.equal(
+      preview.querySelector("img")?.getAttribute("src"),
+      "/recipes/7/image",
+    );
+    assert.deepEqual(submitted, []);
+    assert.deepEqual(submittedImages, []);
   });
 
   test("more than 50 ingredients is rejected", async () => {

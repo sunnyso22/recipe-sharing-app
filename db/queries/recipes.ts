@@ -138,7 +138,7 @@ const createRecipe = (
 const updateRecipe = (
   recipeId: number,
   actorId: string,
-  recipe: NewRecipe,
+  recipe: NewRecipe & { imagePath?: string },
 ) => {
   return db.transaction(async (tx) => {
     const [updated] = await tx
@@ -147,6 +147,7 @@ const updateRecipe = (
         title: recipe.title,
         description: recipe.description,
         ...cuisineServingsAndCookTime(recipe),
+        ...(recipe.imagePath ? { imagePath: recipe.imagePath } : {}),
         updatedAt: new Date(),
       })
       .where(
@@ -169,7 +170,7 @@ const deleteRecipe = async (recipeId: number, actorId: string) => {
   const [deleted] = await db
     .delete(recipesTable)
     .where(and(eq(recipesTable.id, recipeId), eq(recipesTable.userId, actorId)))
-    .returning({ id: recipesTable.id });
+    .returning({ id: recipesTable.id, imagePath: recipesTable.imagePath });
 
   return deleted ?? null;
 };
