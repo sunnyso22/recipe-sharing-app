@@ -18,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -103,7 +104,7 @@ const DeleteAccount = () => {
                   variant="destructive"
                   disabled={pending}
                 >
-                  {pending ? "Deleting..." : "Delete account"}
+                  {pending ? <Spinner /> : "Delete account"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </form>

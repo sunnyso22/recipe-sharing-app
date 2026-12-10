@@ -15,6 +15,7 @@ import {
 import { createRecipeAction } from "@/app/recipes/new/actions";
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
@@ -89,7 +90,6 @@ const RecipeForm = ({
   action = createRecipeAction,
   defaultValues = emptyRecipe,
   submitLabel = "Save recipe",
-  pendingLabel = "Saving...",
 }: {
   action?: (
     state: RecipeFormState,
@@ -97,7 +97,6 @@ const RecipeForm = ({
   ) => Promise<RecipeFormState>;
   defaultValues?: RecipeFormValues;
   submitLabel?: string;
-  pendingLabel?: string;
 }) => {
   const [, submitRecipe, pending] = useActionState(
     (state: RecipeFormState, values: RecipeFormValues) =>
@@ -291,7 +290,7 @@ const RecipeForm = ({
 
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? pendingLabel : submitLabel}
+          {pending ? <Spinner /> : submitLabel}
         </Button>
       </div>
     </form>

@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { toastActionMessage } from "@/lib/toast-action";
 
 const initialState: DeleteRecipeState = { message: "" };
@@ -80,7 +81,7 @@ const DeleteRecipeButton = ({
               variant="destructive"
               disabled={pending}
             >
-              {pending ? "Deleting..." : "Delete"}
+              {pending ? <Spinner /> : "Delete"}
             </AlertDialogAction>
           </form>
         </AlertDialogFooter>

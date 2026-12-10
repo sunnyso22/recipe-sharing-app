@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { signInAction, signUpAction } from "@/app/login/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -201,13 +202,13 @@ const AuthForm = ({
           </FieldGroup>
           <FormMessage message={message} status={status} />
           <Button type="submit" className="w-full" disabled={pending}>
-            {pending
-              ? signingIn
-                ? "Signing in..."
-                : "Creating account..."
-              : signingIn
-                ? "Sign in"
-                : "Create account"}
+            {pending ? (
+              <Spinner />
+            ) : signingIn ? (
+              "Sign in"
+            ) : (
+              "Create account"
+            )}
           </Button>
         </form>
           </CardContent>

@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { requestPasswordResetAction } from "@/app/forgot-password/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -75,7 +76,7 @@ const ForgotPasswordForm = ({ notice }: { notice?: string }) => {
           </FieldGroup>
           <FormMessage message={message} status={status} />
           <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? "Sending..." : "Send reset link"}
+            {pending ? <Spinner /> : "Send reset link"}
           </Button>
         </form>
       </CardContent>

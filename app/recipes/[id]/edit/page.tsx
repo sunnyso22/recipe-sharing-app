@@ -89,7 +89,6 @@ const EditRecipeForm = async ({
       action={updateRecipeAction.bind(null, recipe.id)}
       defaultValues={toFormValues(recipe)}
       submitLabel="Update recipe"
-      pendingLabel="Updating..."
     />
   );
 };

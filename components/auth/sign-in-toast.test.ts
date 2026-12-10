@@ -14,6 +14,7 @@ const globalRecord = globalThis as Record<string, unknown>;
 globalRecord.FormData = dom.FormData;
 
 let rejectSignIn = true;
+let delaySignIn = false;
 
 const queuedCookies: { name: string; value: string }[] = [];
 
@@ -70,6 +71,12 @@ mock.module("@/lib/auth/auth", () => ({
     api: {
       getSession: async () => null,
       signInEmail: async () => {
+        if (delaySignIn) {
+          await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+          });
+        }
+
         if (rejectSignIn) {
           throw new Error("rejected");
         }
@@ -135,14 +142,23 @@ const submitSignIn = async () => {
 
   // Happy DOM treats a missing submitter as the form itself, which its
   // FormData then rejects. Passing the submit button is the click.
+  // Sonner paints the toast on a timer. A second turn of the event loop
+  // lets that paint finish before the page is read.
   await act(async () => {
     form.requestSubmit(button);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
   });
 };
 
 describe("sign-in toast", () => {
   beforeEach(async () => {
     rejectSignIn = true;
+    delaySignIn = false;
 
     if (root) {
       await act(async () => {
@@ -156,6 +172,41 @@ describe("sign-in toast", () => {
     toast.dismiss();
     queuedCookies.length = 0;
     document.body.replaceChildren();
+  });
+
+  test("the sign-in button shows a spinner while the request is in progress", async () => {
+    delaySignIn = true;
+    await renderSignIn();
+    setFieldValue("email", "ada@example.com");
+    setFieldValue("password", "longpass");
+
+    const form = document.querySelector("form");
+    assert.ok(form);
+    const button = form.querySelector("button");
+    assert.ok(button instanceof HTMLButtonElement);
+
+    let spinnerLabelDuring: string | null = null;
+    let labelDuring = "";
+
+    await act(async () => {
+      form.requestSubmit(button);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+      spinnerLabelDuring =
+        button.querySelector("[data-slot='spinner']")?.getAttribute("aria-label") ??
+        null;
+      labelDuring = button.textContent ?? "";
+      await new Promise((resolve) => {
+        setTimeout(resolve, 80);
+      });
+    });
+
+    assert.equal(spinnerLabelDuring, "Loading");
+    assert.equal(labelDuring.trim(), "");
+    assert.equal(button.hasAttribute("disabled"), false);
+    assert.equal(button.querySelector("[data-slot='spinner']"), null);
+    assert.equal(button.textContent?.trim(), "Sign in");
   });
 
   test("a failed sign-in toasts that the email or password is incorrect, once", async () => {

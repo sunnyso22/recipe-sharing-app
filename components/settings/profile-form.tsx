@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { updateNameAction } from "@/app/settings/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -72,7 +73,7 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
             status="error"
           />
           <Button type="submit" className="w-fit" disabled={pending}>
-            {pending ? "Saving..." : "Save display name"}
+            {pending ? <Spinner /> : "Save display name"}
           </Button>
         </form>
       </CardContent>

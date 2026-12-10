@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { updateRecoveredPasswordAction } from "@/app/reset-password/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -90,7 +91,7 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
           </FieldGroup>
           <FormMessage message={message} status={state.status} />
           <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? "Updating..." : "Update password"}
+            {pending ? <Spinner /> : "Update password"}
           </Button>
         </form>
       </CardContent>

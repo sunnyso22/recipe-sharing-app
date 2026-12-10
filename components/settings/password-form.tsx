@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { updatePasswordAction } from "@/app/settings/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -101,7 +102,7 @@ const PasswordForm = () => {
             status="error"
           />
           <Button type="submit" className="w-fit" disabled={pending}>
-            {pending ? "Updating..." : "Update password"}
+            {pending ? <Spinner /> : "Update password"}
           </Button>
         </form>
       </CardContent>
