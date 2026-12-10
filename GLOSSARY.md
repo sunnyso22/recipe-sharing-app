@@ -60,6 +60,10 @@ _Avoid_: username, nickname, full name, email
 A dish an owner records for other people to cook.
 _Avoid_: post, dish, meal
 
+**Recipe image**:
+The one image that belongs to a recipe. Every saved recipe has one.
+_Avoid_: photo, picture, cover
+
 **Ingredient**:
 A named item and the quantity a recipe uses.
 _Avoid_: seasoning, component

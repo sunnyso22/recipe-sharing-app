@@ -9,7 +9,7 @@ import {
   recipeFormError,
   recipeFormSchema,
   type RecipeFormState,
-  type RecipeFormValues,
+  type RecipeFormSubmission,
 } from "@/lib/recipes/form";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
 import { queueToast } from "@/lib/toast";
@@ -17,7 +17,7 @@ import { queueToast } from "@/lib/toast";
 const updateRecipeAction = async (
   recipeId: number,
   _state: RecipeFormState,
-  input: RecipeFormValues,
+  input: RecipeFormSubmission,
 ): Promise<RecipeFormState> => {
   const user = await requireSignedInUser(`/recipes/${recipeId}/edit`);
 

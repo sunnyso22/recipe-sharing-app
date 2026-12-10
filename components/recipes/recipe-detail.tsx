@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
-import { RecipeCover } from "@/components/recipes/recipe-cover";
 import {
   RecipeEngagement,
   RecipeEngagementFallback,
@@ -61,12 +60,16 @@ const RecipeDetail = async ({
   return (
     <article className="flex flex-col gap-10">
       <div className="grid items-stretch gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-        <Card className="p-0">
-          <RecipeCover
-            priority
-            sizes="(max-width: 1024px) 100vw, 60vw"
-            className="block"
-          />
+        <Card className="overflow-hidden p-0">
+          <div className="aspect-3/2 overflow-hidden">
+            {/* The src is this app's recipe image route. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/recipes/${recipe.id}/image`}
+              alt={recipe.title}
+              className="h-full w-full object-cover"
+            />
+          </div>
         </Card>
         <header className="flex h-full flex-col gap-4 lg:py-4">
           <h1 className="font-heading text-4xl tracking-tight text-balance sm:text-5xl">

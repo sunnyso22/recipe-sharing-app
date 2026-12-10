@@ -6,7 +6,6 @@ import { useActionState } from "react";
 import { requestPasswordResetAction } from "@/app/forgot-password/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -21,6 +20,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import {
   type AuthFormState,
   initialAuthFormState,
