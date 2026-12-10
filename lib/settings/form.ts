@@ -37,9 +37,12 @@ type SettingsFormValues = {
   confirmPassword?: string;
 };
 
+type SettingsField = keyof SettingsFormValues;
+
 type SettingsFormState = {
   status: "idle" | "error" | "success";
   message: string;
+  field?: SettingsField;
   values: SettingsFormValues;
 };
 
@@ -49,21 +52,42 @@ const initialSettingsFormState: SettingsFormState = {
   values: {},
 };
 
+const isSettingsField = (field: unknown): field is SettingsField => {
+  return (
+    field === "name" ||
+    field === "currentPassword" ||
+    field === "password" ||
+    field === "confirmPassword"
+  );
+};
+
+const settingsFieldFrom = (error: z.ZodError): SettingsField | undefined => {
+  const field = error.issues[0]?.path[0];
+
+  return isSettingsField(field) ? field : undefined;
+};
+
 const settingsState = (
   status: SettingsFormState["status"],
   message: string,
   values: SettingsFormValues = {},
+  field?: SettingsField,
 ): SettingsFormState => {
-  return { status, message, values };
+  return field
+    ? { status, message, field, values }
+    : { status, message, values };
 };
 
 const settingsError = (
   error: z.ZodError,
   values: SettingsFormValues = {},
 ): SettingsFormState => {
-  return settingsState("error", firstIssueMessage(error), {
-    name: values.name,
-  });
+  return settingsState(
+    "error",
+    firstIssueMessage(error),
+    { name: values.name },
+    settingsFieldFrom(error),
+  );
 };
 
 export {
@@ -74,4 +98,4 @@ export {
   settingsError,
   settingsState,
 };
-export type { SettingsFormState };
+export type { SettingsField, SettingsFormState };

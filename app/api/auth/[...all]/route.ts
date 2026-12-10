@@ -1,6 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 
 import { auth } from "@/lib/auth/auth";
+import { encodeQueuedToast, queuedToastSetCookie } from "@/lib/toast-cookie";
 
 const handler = toNextJsHandler(auth);
 
@@ -52,6 +53,39 @@ const signedInHome = (response: Response, origin: string) => {
   );
 };
 
+const invalidConfirmation =
+  "That confirmation link is invalid or expired. Try signing in, or create the account again.";
+
+const emailConfirmed = "Email confirmed.";
+
+const queuedToastCookie = (message: string) => {
+  return queuedToastSetCookie(
+    encodeQueuedToast({ message, untilClosed: true }),
+  );
+};
+
+const withQueuedToast = (response: Response, message: string) => {
+  const headers = new Headers();
+
+  response.headers.forEach((value, key) => {
+    if (key.toLowerCase() !== "set-cookie") {
+      headers.append(key, value);
+    }
+  });
+
+  for (const cookie of setCookieHeaders(response)) {
+    headers.append("set-cookie", cookie);
+  }
+
+  headers.append("set-cookie", queuedToastCookie(message));
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
+
 const confirmationRequest = (request: Request) => {
   const url = new URL(request.url);
 
@@ -79,10 +113,19 @@ const GET = async (request: Request) => {
   }
 
   if (signedInHome(response, url.origin)) {
-    return response;
+    return withQueuedToast(response, emailConfirmed);
   }
 
-  return Response.redirect(new URL("/login?error=confirm", url.origin), 302);
+  const redirect = Response.redirect(
+    new URL("/login?error=confirm", url.origin),
+    302,
+  );
+
+  for (const cookie of setCookieHeaders(response)) {
+    redirect.headers.append("set-cookie", cookie);
+  }
+
+  return withQueuedToast(redirect, invalidConfirmation);
 };
 
 const POST = handler.POST;

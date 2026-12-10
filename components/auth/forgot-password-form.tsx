@@ -24,10 +24,15 @@ import {
   type AuthFormState,
   initialAuthFormState,
 } from "@/lib/auth/form";
+import { toastActionMessage } from "@/lib/toast-action";
 
 const ForgotPasswordForm = ({ notice }: { notice?: string }) => {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
-    requestPasswordResetAction,
+    (formState, formData) =>
+      toastActionMessage(requestPasswordResetAction(formState, formData), {
+        skip: (next) => Boolean(next.fieldErrors.email),
+        untilClosed: true,
+      }),
     initialAuthFormState,
   );
   const message =

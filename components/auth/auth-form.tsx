@@ -28,6 +28,16 @@ import {
   passwordHint,
 } from "@/lib/auth/form";
 import { forgotPasswordPath } from "@/lib/auth/policy";
+import { toastActionMessage } from "@/lib/toast-action";
+
+const authFieldMessage = (state: AuthFormState) => {
+  return (
+    state.fieldErrors.name ??
+    state.fieldErrors.email ??
+    state.fieldErrors.password ??
+    state.fieldErrors.confirmPassword
+  );
+};
 
 const AuthForm = ({
   mode,
@@ -40,16 +50,23 @@ const AuthForm = ({
   noticeStatus?: "error" | "success";
   redirectTo?: string;
 }) => {
-  const action = mode === "sign-in" ? signInAction : signUpAction;
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
-    action,
+    mode === "sign-in"
+      ? (formState, formData) =>
+          toastActionMessage(signInAction(formState, formData), {
+            skip: (next) =>
+              next.status !== "error" || Boolean(authFieldMessage(next)),
+          })
+      : (formState, formData) =>
+          toastActionMessage(signUpAction(formState, formData), {
+            skip: (next) =>
+              Boolean(authFieldMessage(next)) ||
+              (next.status !== "success" && next.status !== "error"),
+            untilClosed: (next) => next.status === "success",
+          }),
     initialAuthFormState,
   );
-  const fieldMessage =
-    state.fieldErrors.name ??
-    state.fieldErrors.email ??
-    state.fieldErrors.password ??
-    state.fieldErrors.confirmPassword;
+  const fieldMessage = authFieldMessage(state);
   const message =
     state.status === "idle"
       ? (notice ?? "")

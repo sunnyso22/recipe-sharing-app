@@ -7,10 +7,13 @@ import { deleteRecipe } from "@/db/queries/recipes";
 import { getSignedInUser, requireSignedInUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
+import { queueToast } from "@/lib/toast";
 
 type DeleteRecipeState = {
   message: string;
 };
+
+const deleteFailure = "Could not delete this recipe. Try again.";
 
 const deleteRecipeAction = async (
   _state: DeleteRecipeState,
@@ -19,26 +22,27 @@ const deleteRecipeAction = async (
   const recipeId = parseRecipeId(String(formData.get("recipeId") ?? ""));
 
   if (recipeId === null) {
-    return { message: "This recipe could not be deleted." };
+    return { message: deleteFailure };
   }
 
   const user = await getSignedInUser();
 
   if (!user) {
-    return { message: "This recipe could not be deleted." };
+    return { message: deleteFailure };
   }
 
   try {
     const deleted = await deleteRecipe(recipeId, user.id);
 
     if (!deleted) {
-      return { message: "This recipe could not be deleted." };
+      return { message: deleteFailure };
     }
   } catch {
-    return { message: "Could not delete this recipe. Try again." };
+    return { message: deleteFailure };
   }
 
   revalidateRecipe(recipeId);
+  await queueToast("Recipe deleted.");
   redirect("/cookbook");
 };
 
@@ -97,18 +101,26 @@ const setRecipeLikeAction = async (
   );
 };
 
+const bookmarkFailure = "Could not update your bookmark. Try again.";
+
 const setRecipeBookmarkAction = async (
   recipeId: number,
   bookmarked: boolean,
   returnPath?: string,
 ): Promise<EngagementState> => {
-  return setEngagement(
+  const result = await setEngagement(
     recipeId,
     bookmarked,
     returnPath,
     setRecipeBookmark,
-    "Could not update your bookmark. Try again.",
+    bookmarkFailure,
   );
+
+  if (result.message) {
+    return { message: bookmarkFailure };
+  }
+
+  return result;
 };
 
 export { deleteRecipeAction, setRecipeBookmarkAction, setRecipeLikeAction };

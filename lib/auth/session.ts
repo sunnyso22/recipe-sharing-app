@@ -1,6 +1,6 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { io } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type NextRequest, NextResponse } from "next/server";
 import { cache } from "react";
@@ -33,12 +33,70 @@ const lookupSession: SessionLookup = (requestHeaders) => {
   });
 };
 
+const decodeCookieValue = (value: string) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
+const cookiePairs = (header: string) => {
+  const pairs = new Map<string, string>();
+
+  for (const part of header.split(";")) {
+    const separator = part.indexOf("=");
+
+    if (separator === -1) {
+      continue;
+    }
+
+    const name = part.slice(0, separator).trim();
+
+    if (name.length === 0) {
+      continue;
+    }
+
+    pairs.set(name, decodeCookieValue(part.slice(separator + 1).trim()));
+  }
+
+  return pairs;
+};
+
+// A password change writes the new session with cookies().set, and Next then
+// re-renders this page. headers() still carries the request's old session,
+// which better-auth has already revoked. cookies() has the new one.
+const sessionHeaders = async () => {
+  const requestHeaders = new Headers(await headers());
+  const pairs = cookiePairs(requestHeaders.get("cookie") ?? "");
+  let changed = false;
+
+  for (const cookie of (await cookies()).getAll()) {
+    if (pairs.get(cookie.name) !== cookie.value) {
+      pairs.set(cookie.name, cookie.value);
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    requestHeaders.set(
+      "cookie",
+      Array.from(
+        pairs,
+        ([name, value]) => `${name}=${encodeURIComponent(value)}`,
+      ).join("; "),
+    );
+  }
+
+  return requestHeaders;
+};
+
 const getSignedInUser = cache(async (): Promise<SignedInUser | null> => {
   // Session expiry uses the current time. Cache Components rejects that
   // during prerender, so suspend before the lookup and fill it per request.
   await io();
 
-  return resolveSignedInUser(new Headers(await headers()), lookupSession);
+  return resolveSignedInUser(await sessionHeaders(), lookupSession);
 });
 
 const requireSignedInUser = async (

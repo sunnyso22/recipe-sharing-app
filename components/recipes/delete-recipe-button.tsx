@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { toastActionMessage } from "@/lib/toast-action";
 
 const initialState: DeleteRecipeState = { message: "" };
 
@@ -31,8 +32,9 @@ const DeleteRecipeButton = ({
   recipeId: number;
   size?: "default" | "sm";
 }) => {
-  const [state, formAction, pending] = useActionState(
-    deleteRecipeAction,
+  const [, formAction, pending] = useActionState(
+    (state: DeleteRecipeState, formData: FormData) =>
+      toastActionMessage(deleteRecipeAction(state, formData)),
     initialState,
   );
   const dialogActionsRef = useRef<AlertDialogRootActions | null>(null);
@@ -69,11 +71,6 @@ const DeleteRecipeButton = ({
             instructions will be removed.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {state.message ? (
-          <p className="text-center text-sm text-destructive sm:text-left">
-            {state.message}
-          </p>
-        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <form action={formAction} className="contents">

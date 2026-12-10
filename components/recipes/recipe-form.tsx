@@ -37,6 +37,7 @@ import {
   type RecipeFormState,
   type RecipeFormValues,
 } from "@/lib/recipes/form";
+import { toastActionMessage } from "@/lib/toast-action";
 
 type RecipeTextPath = {
   [Path in FieldPath<RecipeFormValues>]: FieldPathValue<
@@ -97,9 +98,13 @@ const RecipeForm = ({
   submitLabel?: string;
   pendingLabel?: string;
 }) => {
-  const [state, submitRecipe, pending] = useActionState(action, {
-    message: "",
-  });
+  const [, submitRecipe, pending] = useActionState(
+    (state: RecipeFormState, values: RecipeFormValues) =>
+      toastActionMessage(action(state, values)),
+    {
+      message: "",
+    },
+  );
   const form = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
     defaultValues: cloneRecipeValues(defaultValues),
@@ -282,7 +287,6 @@ const RecipeForm = ({
       </Card>
 
       {listMessage ? <FieldError>{listMessage}</FieldError> : null}
-      {state.message ? <FieldError>{state.message}</FieldError> : null}
 
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={pending}>

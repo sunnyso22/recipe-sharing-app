@@ -78,7 +78,7 @@ const DeleteAccount = () => {
                 This cannot be undone. Enter your password to confirm.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <form action={formAction} className="flex flex-col gap-4">
+            <form action={formAction} className="flex flex-col gap-4" noValidate>
               <FieldGroup className="gap-4">
                 <Field data-invalid={hasError || undefined}>
                   <FieldLabel htmlFor="delete-account-password">

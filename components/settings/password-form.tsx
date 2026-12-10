@@ -20,13 +20,24 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { passwordHint } from "@/lib/auth/form";
-import { initialSettingsFormState } from "@/lib/settings/form";
+import {
+  initialSettingsFormState,
+  type SettingsField,
+  type SettingsFormState,
+} from "@/lib/settings/form";
+import { toastActionMessage } from "@/lib/toast-action";
 
 const PasswordForm = () => {
   const [state, formAction, pending] = useActionState(
-    updatePasswordAction,
+    (formState: SettingsFormState, formData: FormData) =>
+      toastActionMessage(updatePasswordAction(formState, formData), {
+        skip: (next) => next.status !== "success",
+      }),
     initialSettingsFormState,
   );
+  const invalid = (field: SettingsField) => {
+    return (state.status === "error" && state.field === field) || undefined;
+  };
 
   return (
     <Card>
@@ -41,7 +52,7 @@ const PasswordForm = () => {
       <CardContent>
         <form action={formAction} className="flex flex-col gap-5" noValidate>
           <FieldGroup className="gap-4">
-            <Field>
+            <Field data-invalid={invalid("currentPassword")}>
               <FieldLabel htmlFor="current-password">
                 Current password
               </FieldLabel>
@@ -52,9 +63,10 @@ const PasswordForm = () => {
                 autoComplete="current-password"
                 required
                 maxLength={128}
+                aria-invalid={invalid("currentPassword")}
               />
             </Field>
-            <Field>
+            <Field data-invalid={invalid("password")}>
               <FieldLabel htmlFor="new-password">New password</FieldLabel>
               <Input
                 id="new-password"
@@ -64,10 +76,11 @@ const PasswordForm = () => {
                 required
                 minLength={8}
                 maxLength={128}
+                aria-invalid={invalid("password")}
               />
               <FieldDescription>{passwordHint}</FieldDescription>
             </Field>
-            <Field>
+            <Field data-invalid={invalid("confirmPassword")}>
               <FieldLabel htmlFor="confirm-new-password">
                 Confirm new password
               </FieldLabel>
@@ -79,10 +92,14 @@ const PasswordForm = () => {
                 required
                 minLength={8}
                 maxLength={128}
+                aria-invalid={invalid("confirmPassword")}
               />
             </Field>
           </FieldGroup>
-          <FormMessage message={state.message} status={state.status} />
+          <FormMessage
+            message={state.status === "error" ? state.message : ""}
+            status="error"
+          />
           <Button type="submit" className="w-fit" disabled={pending}>
             {pending ? "Updating..." : "Update password"}
           </Button>

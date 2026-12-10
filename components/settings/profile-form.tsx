@@ -14,13 +14,24 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { initialSettingsFormState } from "@/lib/settings/form";
+import {
+  initialSettingsFormState,
+  type SettingsFormState,
+} from "@/lib/settings/form";
+import { toastActionMessage } from "@/lib/toast-action";
 
 const ProfileForm = ({ name, email }: { name: string; email: string }) => {
   const [state, formAction, pending] = useActionState(
-    updateNameAction,
+    (formState: SettingsFormState, formData: FormData) =>
+      toastActionMessage(updateNameAction(formState, formData), {
+        skip: (next) =>
+          next.status === "error" &&
+          next.message !== "Something went wrong. Try again.",
+      }),
     initialSettingsFormState,
   );
+  const invalidName =
+    (state.status === "error" && state.field === "name") || undefined;
 
   return (
     <Card>
@@ -39,7 +50,7 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
               <FieldLabel htmlFor="profile-email">Email</FieldLabel>
               <Input id="profile-email" defaultValue={email} readOnly disabled />
             </Field>
-            <Field>
+            <Field data-invalid={invalidName}>
               <FieldLabel htmlFor="profile-display-name">
                 Display name
               </FieldLabel>
@@ -52,10 +63,14 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
                 defaultValue={state.values.name ?? name}
                 required
                 maxLength={80}
+                aria-invalid={invalidName}
               />
             </Field>
           </FieldGroup>
-          <FormMessage message={state.message} status={state.status} />
+          <FormMessage
+            message={state.status === "error" ? state.message : ""}
+            status="error"
+          />
           <Button type="submit" className="w-fit" disabled={pending}>
             {pending ? "Saving..." : "Save display name"}
           </Button>
