@@ -224,9 +224,12 @@ describe("recipe form cuisine, servings, and cook time", () => {
   test("the loading form keeps overview beside ingredients on a wide screen", () => {
     const html = renderToStaticMarkup(createElement(RecipeFormSkeleton));
 
-    assert.match(html, /lg:grid-cols-\[1\.15fr_0\.85fr\]/);
+    assert.match(html, /class="grid gap-8 lg:grid-cols-\[1\.15fr_0\.85fr\]"/);
     assert.match(html, /lg:grid-cols-\[1fr_2fr\]/);
     assert.equal(/sm:grid-cols-2/.test(html), false);
+    assert.equal((html.match(/data-slot="card"/g) ?? []).length, 5);
+    assert.match(html, /class="flex justify-end"/);
+    assert.match(html, /aria-hidden="true"/);
   });
 
   test("a recipe has one ingredients list and no seasonings list", () => {

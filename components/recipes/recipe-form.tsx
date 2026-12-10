@@ -38,6 +38,7 @@ import {
   type RecipeFormValues,
 } from "@/lib/recipes/form";
 import { toastActionMessage } from "@/lib/toast-action";
+import { cn } from "@/lib/utils";
 
 type RecipeTextPath = {
   [Path in FieldPath<RecipeFormValues>]: FieldPathValue<
@@ -428,21 +429,87 @@ const QuantityFields = ({
   );
 };
 
+const Pulse = ({ className }: { className: string }) => {
+  return <div className={cn("animate-pulse bg-muted", className)} />;
+};
+
+const SkeletonField = ({ labelClassName }: { labelClassName: string }) => {
+  return (
+    <div className="flex flex-col gap-3">
+      <Pulse className={cn("h-3.5", labelClassName)} />
+      <Pulse className="h-9 rounded-3xl" />
+    </div>
+  );
+};
+
+const SkeletonHeading = ({ className }: { className: string }) => {
+  return <Pulse className={cn("mb-3 h-8 rounded-md", className)} />;
+};
+
 const RecipeFormSkeleton = () => {
   return (
-    <div className="flex flex-col gap-8">
-      <div className="grid items-start gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="aspect-3/2 animate-pulse rounded-4xl bg-muted" />
-        <div className="flex flex-col gap-4 lg:py-4">
-          <div className="h-16 animate-pulse rounded-3xl bg-muted" />
-          <div className="h-28 animate-pulse rounded-2xl bg-muted" />
-        </div>
+    <div className="flex flex-col gap-8" aria-hidden>
+      <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+        <Card className="p-0">
+          <Pulse className="aspect-3/2 h-full" />
+        </Card>
+        <Card>
+          <CardContent className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 flex-1 flex-col gap-4">
+              <SkeletonField labelClassName="w-10 rounded-md" />
+              <div className="flex min-h-0 flex-1 flex-col gap-3">
+                <Pulse className="h-3.5 w-24 rounded-md" />
+                <Pulse className="min-h-28 flex-1 rounded-2xl" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
+
       <div className={overviewLayoutClassName}>
-        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
-        <div className="h-56 animate-pulse rounded-4xl bg-muted" />
+        <Card>
+          <CardContent>
+            <div className="flex flex-col gap-4">
+              <SkeletonHeading className="w-28" />
+              <div className="flex flex-col gap-4">
+                <SkeletonField labelClassName="w-16 rounded-md" />
+                <SkeletonField labelClassName="w-20 rounded-md" />
+                <SkeletonField labelClassName="w-24 rounded-md" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <div className="flex flex-col gap-4">
+              <SkeletonHeading className="w-36" />
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-start">
+                <Pulse className="h-9 rounded-3xl" />
+                <Pulse className="h-9 rounded-3xl" />
+                <span className="hidden size-9 sm:block" />
+              </div>
+              <Pulse className="h-9 w-20 rounded-4xl" />
+            </div>
+          </CardContent>
+        </Card>
       </div>
-      <div className="h-56 animate-pulse rounded-4xl bg-muted" />
+
+      <Card>
+        <CardContent>
+          <div className="flex flex-col gap-4">
+            <SkeletonHeading className="w-40" />
+            <div className="flex items-start gap-3">
+              <Pulse className="mt-2 size-8 shrink-0 rounded-full" />
+              <Pulse className="min-h-12 min-w-0 flex-1 rounded-2xl" />
+            </div>
+            <Pulse className="h-9 w-20 rounded-4xl" />
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end">
+        <Pulse className="h-10 w-32 rounded-4xl" />
+      </div>
     </div>
   );
 };
