@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { RecipeCover } from "@/components/recipes/recipe-cover";
 import { RecipeEngagement } from "@/components/recipes/recipe-engagement";
 import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -22,11 +21,17 @@ const RecipeCard = ({
   eager = false,
 }: RecipeCardProps) => {
   return (
-    <Card className="relative h-full transition-shadow hover:shadow-lg">
-      <RecipeCover
-        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-        loading={eager ? "eager" : "lazy"}
-      />
+    <Card className="relative h-full pt-0 transition-shadow hover:shadow-lg">
+      <div className="aspect-3/2 overflow-hidden">
+        {/* The src is this app's recipe image route. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/recipes/${id}/image`}
+          alt={title}
+          className="h-full w-full object-cover"
+          loading={eager ? "eager" : "lazy"}
+        />
+      </div>
       <CardHeader className="items-center">
         <CardTitle className="pe-6 text-xl">
           <h2>
