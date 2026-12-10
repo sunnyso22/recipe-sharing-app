@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { toast } from "sonner";
 
 import { updatePasswordAction } from "@/app/settings/actions";
-import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,11 +20,28 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { passwordHint } from "@/lib/auth/form";
-import { initialSettingsFormState } from "@/lib/settings/form";
+import {
+  initialSettingsFormState,
+  type SettingsFormState,
+} from "@/lib/settings/form";
+
+const reportPassword = async (
+  state: SettingsFormState,
+  formData: FormData,
+): Promise<SettingsFormState> => {
+  const next = await updatePasswordAction(state, formData);
+
+  if (next.message) {
+    toast(next.message);
+    return { ...next, message: "" };
+  }
+
+  return next;
+};
 
 const PasswordForm = () => {
-  const [state, formAction, pending] = useActionState(
-    updatePasswordAction,
+  const [, formAction, pending] = useActionState(
+    reportPassword,
     initialSettingsFormState,
   );
 
@@ -82,7 +99,6 @@ const PasswordForm = () => {
               />
             </Field>
           </FieldGroup>
-          <FormMessage message={state.message} status={state.status} />
           <Button type="submit" className="w-fit" disabled={pending}>
             {pending ? "Updating..." : "Update password"}
           </Button>

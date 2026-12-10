@@ -14,6 +14,7 @@ import {
   type SettingsFormState,
   settingsState,
 } from "@/lib/settings/form";
+import { queueToast } from "@/lib/toast";
 
 const requestHeaders = async () => {
   return new Headers(await headers());
@@ -101,6 +102,7 @@ const deleteAccountAction = async (
     return settingsState("error", "Password is incorrect.");
   }
 
+  await queueToast("Account deleted.");
   redirect("/");
 };
 

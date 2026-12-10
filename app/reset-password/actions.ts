@@ -14,6 +14,7 @@ import {
 import { expiredResetMessage } from "@/lib/auth/policy";
 import { liveReset } from "@/lib/auth/reset-record";
 import { readFormString } from "@/lib/forms";
+import { queueToast } from "@/lib/toast";
 
 const requestHeaders = async () => {
   return new Headers(await headers());
@@ -62,6 +63,7 @@ const updateRecoveredPasswordAction = async (
     },
     headers: await requestHeaders(),
   });
+  await queueToast("Password updated.");
   redirect("/");
 };
 
