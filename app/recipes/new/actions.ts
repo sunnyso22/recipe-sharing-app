@@ -11,7 +11,7 @@ import {
   type RecipeFormSubmission,
 } from "@/lib/recipes/form";
 import { recipeImageRejection } from "@/lib/recipes/image";
-import { removeRecipeImage, saveRecipeImage } from "@/lib/recipes/image-store";
+import { discardRecipeImage, saveRecipeImage } from "@/lib/recipes/image-store";
 import { revalidateRecipeLists } from "@/lib/recipes/revalidate";
 import { queueToast } from "@/lib/toast";
 
@@ -52,12 +52,7 @@ const createRecipeAction = async (
       imagePath,
     });
   } catch {
-    try {
-      await removeRecipeImage(imagePath);
-    } catch {
-      // The recipe was not saved. A failed cleanup still reports that.
-    }
-
+    await discardRecipeImage(imagePath);
     return saveFailure;
   }
 

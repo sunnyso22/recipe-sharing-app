@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { installHappyDom } from "@/lib/test/install-happy-dom";
+import { materializeServer } from "@/lib/test/materialize-server";
 
 const dom = installHappyDom();
 const globalRecord = globalThis as Record<string, unknown>;
@@ -28,6 +29,7 @@ mock.module("next/navigation", () => ({
 
 mock.module("next/cache", () => ({
   io: async () => undefined,
+  revalidatePath: () => undefined,
 }));
 
 mock.module("next/headers", () => ({
@@ -39,6 +41,20 @@ mock.module("next/headers", () => ({
     delete: () => undefined,
   }),
   headers: async () => new Headers(),
+}));
+
+mock.module("@/db", () => ({
+  db: {},
+}));
+
+mock.module("@/app/recipes/[id]/actions", () => ({
+  deleteRecipeAction: async () => ({ message: "" }),
+  setRecipeBookmarkAction: async () => ({ message: "" }),
+  setRecipeLikeAction: async () => ({ message: "" }),
+}));
+
+mock.module("@/db/queries/recipes", () => ({
+  loadRecipeListPage: async () => ({ items: [], total: 0 }),
 }));
 
 mock.module("@/lib/auth/auth", () => ({
@@ -90,9 +106,11 @@ const renderHome = async () => {
   document.body.appendChild(container);
   root = createRoot(container);
 
+  const home = await materializeServer(createElement(Home));
+
   await act(async () => {
     root?.render(
-      createElement(Fragment, null, createElement(AppToaster), createElement(Home)),
+      createElement(Fragment, null, createElement(AppToaster), home),
     );
   });
 

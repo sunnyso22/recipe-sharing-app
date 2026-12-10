@@ -4,6 +4,7 @@ import { beforeEach, describe, mock, test } from "bun:test";
 import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+import { chooseRecipeImageFile } from "@/lib/test/choose-recipe-image";
 import { installHappyDom } from "@/lib/test/install-happy-dom";
 
 const dom = installHappyDom();
@@ -33,13 +34,17 @@ const recipe = {
 let redirectedTo = "";
 let savedFiles: { type: string; size: number }[] = [];
 let removedPaths: string[] = [];
+const removeAttempts: string[] = [];
 let updatedRecipes: { title: string; imagePath?: string }[] = [];
 let updateRecipeResult: number | "throw" | null = 12;
 let deleteRecipeResult: { id: number; imagePath: string } | null | "throw" = {
   id: 12,
   imagePath: previousImagePath,
 };
+let deleteRecipeCalls = 0;
 let saveRecipeImageResult: "ok" | "throw" = "ok";
+let removeRecipeImageFailure = "";
+let listedRecipe: typeof recipe | null = recipe;
 
 mock.module("next/navigation", () => ({
   redirect: (url: string) => {
@@ -87,6 +92,25 @@ mock.module("@/lib/auth/session", () => ({
   }),
 }));
 
+const removeStoredRecipeImage = async (path: string) => {
+  removeAttempts.push(path);
+
+  if (path === removeRecipeImageFailure) {
+    throw new Error("Recipe image could not be removed.");
+  }
+
+  removedPaths.push(path);
+};
+
+const discardStoredRecipeImage = async (path: string) => {
+  try {
+    await removeStoredRecipeImage(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 mock.module("@/lib/recipes/image-store", () => ({
   saveRecipeImage: async (file: File) => {
     if (saveRecipeImageResult === "throw") {
@@ -96,16 +120,15 @@ mock.module("@/lib/recipes/image-store", () => ({
     savedFiles.push({ type: file.type, size: file.size });
     return replacementImagePath;
   },
-  removeRecipeImage: async (path: string) => {
-    removedPaths.push(path);
-  },
+  removeRecipeImage: removeStoredRecipeImage,
+  discardRecipeImage: discardStoredRecipeImage,
   readRecipeImage: async () => {
     throw new Error("Recipe image was not found.");
   },
 }));
 
 mock.module("@/db/queries/recipes", () => ({
-  getRecipeByParam: async () => recipe,
+  getRecipeByParam: async () => listedRecipe,
   getRecipe: async () => recipe,
   createRecipe: async () => 12,
   updateRecipe: async (
@@ -122,6 +145,8 @@ mock.module("@/db/queries/recipes", () => ({
     return updateRecipeResult;
   },
   deleteRecipe: async () => {
+    deleteRecipeCalls += 1;
+
     if (deleteRecipeResult === "throw") {
       throw new Error("database unavailable");
     }
@@ -220,38 +245,6 @@ const setControlValue = (
   });
 };
 
-const chooseFile = (file: File) => {
-  const input = document.querySelector('input[type="file"]');
-  assert.ok(input instanceof HTMLInputElement);
-  Object.defineProperty(input, "files", {
-    configurable: true,
-    value: {
-      0: file,
-      length: 1,
-      item: (index: number) => (index === 0 ? file : null),
-    },
-  });
-
-  const propsKey = Object.keys(input).find((key) =>
-    key.startsWith("__reactProps"),
-  );
-  const props = propsKey
-    ? (
-        input as unknown as Record<
-          string,
-          { onChange?: (event: unknown) => void } | undefined
-        >
-      )[propsKey]
-    : undefined;
-
-  act(() => {
-    props?.onChange?.({
-      target: input,
-      currentTarget: input,
-    });
-  });
-};
-
 const replacementFile = () => {
   return new File([Uint8Array.from([1, 2, 3, 4])], "evening.jpg", {
     type: "image/jpeg",
@@ -330,10 +323,15 @@ describe("recipe image on edit", () => {
     redirectedTo = "";
     savedFiles = [];
     removedPaths = [];
+    removeAttempts.length = 0;
     updatedRecipes = [];
     updateRecipeResult = 12;
     deleteRecipeResult = { id: 12, imagePath: previousImagePath };
+    deleteRecipeCalls = 0;
     saveRecipeImageResult = "ok";
+    removeRecipeImageFailure = "";
+    listedRecipe = recipe;
+    recipe.userId = "user_ada";
     toast.dismiss();
     await clearMountedPage();
   });
@@ -344,7 +342,7 @@ describe("recipe image on edit", () => {
     assert.equal(previewImage().getAttribute("alt"), "Tomato soup");
 
     setControlValue(control("title"), "Evening soup");
-    chooseFile(replacementFile());
+    chooseRecipeImageFile(replacementFile());
 
     assert.match(previewImage().getAttribute("src") ?? "", /^blob:/);
     assert.deepEqual(savedFiles, []);
@@ -378,7 +376,7 @@ describe("recipe image on edit", () => {
 
   test("a preview change that is not saved does not store or delete a recipe image", async () => {
     await renderEditForm();
-    chooseFile(replacementFile());
+    chooseRecipeImageFile(replacementFile());
     assert.match(previewImage().getAttribute("src") ?? "", /^blob:/);
 
     await clearMountedPage();
@@ -394,7 +392,7 @@ describe("recipe image on edit", () => {
     await renderEditForm();
     setControlValue(control("title"), "Evening soup");
     setControlValue(control("cuisine"), "French");
-    chooseFile(replacementFile());
+    chooseRecipeImageFile(replacementFile());
     const previewSrc = previewImage().getAttribute("src");
     assert.match(previewSrc ?? "", /^blob:/);
 
@@ -426,7 +424,7 @@ describe("recipe image on edit", () => {
   test("an update that does not save drops the new file and keeps the stored file", async () => {
     updateRecipeResult = null;
     await renderEditForm();
-    chooseFile(replacementFile());
+    chooseRecipeImageFile(replacementFile());
     const previewSrc = previewImage().getAttribute("src");
 
     await submitForm();
@@ -450,7 +448,7 @@ describe("recipe image on edit", () => {
     saveRecipeImageResult = "throw";
     await renderEditForm();
     setControlValue(control("title"), "Evening soup");
-    chooseFile(replacementFile());
+    chooseRecipeImageFile(replacementFile());
     const previewSrc = previewImage().getAttribute("src");
 
     await submitForm();
@@ -508,6 +506,28 @@ describe("recipe image on edit", () => {
     assert.deepEqual(updatedRecipes, []);
   });
 
+  test("a saved replacement that cannot delete the previous file restores it", async () => {
+    removeRecipeImageFailure = previousImagePath;
+    await renderEditForm();
+    setControlValue(control("title"), "Evening soup");
+    chooseRecipeImageFile(replacementFile());
+    await submitForm();
+
+    const sentence = "This recipe could not be updated.";
+    const toasts = document.querySelectorAll("[data-sonner-toast]");
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0]?.textContent?.includes(sentence), true);
+    assert.equal(document.body.textContent?.includes("Recipe updated."), false);
+    assert.equal(redirectedTo, "");
+    assert.deepEqual(savedFiles, [{ type: "image/jpeg", size: 4 }]);
+    assert.deepEqual(updatedRecipes, [
+      { title: "Evening soup", imagePath: replacementImagePath },
+      { title: "Evening soup", imagePath: previousImagePath },
+    ]);
+    assert.deepEqual(removeAttempts, [previousImagePath, replacementImagePath]);
+    assert.deepEqual(removedPaths, [replacementImagePath]);
+  });
+
   test("deleting a recipe deletes its recipe image file", async () => {
     await renderNode(createElement(DeleteRecipeButton, { recipeId: 12 }));
     await openDeleteDialog();
@@ -519,20 +539,50 @@ describe("recipe image on edit", () => {
   });
 
   test("a failed delete leaves the stored recipe image file", async () => {
-    deleteRecipeResult = "throw";
+    removeRecipeImageFailure = previousImagePath;
     await renderNode(createElement(DeleteRecipeButton, { recipeId: 12 }));
     await openDeleteDialog();
     await confirmDelete();
 
+    const sentence = "Could not delete this recipe. Try again.";
+    assert.equal(
+      document.querySelector("[data-sonner-toast]")?.textContent?.includes(sentence),
+      true,
+    );
+    assert.equal(document.body.textContent?.includes("Recipe deleted."), false);
     assert.equal(redirectedTo, "");
+    assert.equal(deleteRecipeCalls, 0);
+    assert.deepEqual(removeAttempts, [previousImagePath]);
     assert.deepEqual(removedPaths, []);
 
-    deleteRecipeResult = null;
+    removeRecipeImageFailure = "";
+    listedRecipe = null;
+    removeAttempts.length = 0;
     await renderNode(createElement(DeleteRecipeButton, { recipeId: 12 }));
     await openDeleteDialog();
     await confirmDelete();
 
     assert.equal(redirectedTo, "");
+    assert.equal(deleteRecipeCalls, 0);
+    assert.deepEqual(removeAttempts, []);
+    assert.deepEqual(removedPaths, []);
+  });
+
+  test("deleting another person's recipe does not remove its file", async () => {
+    recipe.userId = "user_other";
+    await renderNode(createElement(DeleteRecipeButton, { recipeId: 12 }));
+    await openDeleteDialog();
+    await confirmDelete();
+
+    const sentence = "Could not delete this recipe. Try again.";
+    assert.equal(
+      document.querySelector("[data-sonner-toast]")?.textContent?.includes(sentence),
+      true,
+    );
+    assert.equal(document.body.textContent?.includes("Recipe deleted."), false);
+    assert.equal(redirectedTo, "");
+    assert.equal(deleteRecipeCalls, 0);
+    assert.deepEqual(removeAttempts, []);
     assert.deepEqual(removedPaths, []);
   });
 });
