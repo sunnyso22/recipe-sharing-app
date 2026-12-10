@@ -1,4 +1,8 @@
-import { recipeImageRejection } from "@/lib/recipes/image";
+import {
+  recipeImageExtension,
+  recipeImageRejection,
+  recipeImageTypes,
+} from "@/lib/recipes/image";
 
 const recipeImageBucket = "recipe-images";
 
@@ -25,21 +29,9 @@ const storageHeaders = (secretKey: string, contentType?: string) => {
   return headers;
 };
 
-const extensionFor = (type: string) => {
-  if (type === "image/jpeg") {
-    return "jpg";
-  }
-
-  if (type === "image/png") {
-    return "png";
-  }
-
-  if (type === "image/webp") {
-    return "webp";
-  }
-
-  return "";
-};
+const recipeImagePathPattern = new RegExp(
+  `^[0-9a-f-]{36}\\.(${Object.values(recipeImageTypes).join("|")})$`,
+);
 
 const objectUrl = (baseUrl: string, path?: string) => {
   const suffix = path ? `/${encodeURIComponent(path)}` : "";
@@ -48,7 +40,7 @@ const objectUrl = (baseUrl: string, path?: string) => {
 
 const saveRecipeImage = async (file: File) => {
   const env = storageEnv();
-  const extension = extensionFor(file.type);
+  const extension = recipeImageExtension(file.type);
 
   if (!env || recipeImageRejection(file) || !extension) {
     throw new Error("Recipe image upload failed.");
@@ -81,13 +73,26 @@ const removeRecipeImage = async (path: string) => {
     body: JSON.stringify({ prefixes: [path] }),
   });
 
+  if (response.status === 404) {
+    return;
+  }
+
   if (!response.ok) {
     throw new Error("Recipe image could not be removed.");
   }
 };
 
+const discardRecipeImage = async (path: string) => {
+  try {
+    await removeRecipeImage(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const readRecipeImage = async (path: string) => {
-  if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path)) {
+  if (!recipeImagePathPattern.test(path)) {
     throw new Error("Recipe image was not found.");
   }
 
@@ -111,4 +116,9 @@ const readRecipeImage = async (path: string) => {
   };
 };
 
-export { readRecipeImage, removeRecipeImage, saveRecipeImage };
+export {
+  discardRecipeImage,
+  readRecipeImage,
+  removeRecipeImage,
+  saveRecipeImage,
+};

@@ -166,6 +166,15 @@ const updateRecipe = (
   });
 };
 
+const listRecipeImagePaths = async (userId: string) => {
+  const rows = await db
+    .select({ imagePath: recipesTable.imagePath })
+    .from(recipesTable)
+    .where(eq(recipesTable.userId, userId));
+
+  return rows.map((row) => row.imagePath);
+};
+
 const deleteRecipe = async (recipeId: number, actorId: string) => {
   const [deleted] = await db
     .delete(recipesTable)
@@ -180,6 +189,7 @@ export {
   deleteRecipe,
   getRecipe,
   getRecipeByParam,
+  listRecipeImagePaths,
   loadRecipeListPage,
   updateRecipe,
 };

@@ -21,6 +21,7 @@ import {
 
 import { createRecipeAction } from "@/app/recipes/new/actions";
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
+import { RecipeImage } from "@/components/recipes/recipe-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -46,7 +47,10 @@ import {
   type RecipeFormSubmission,
   type RecipeFormValues,
 } from "@/lib/recipes/form";
-import { recipeImageRejection } from "@/lib/recipes/image";
+import {
+  recipeImageRejection,
+  recipeImageTypes,
+} from "@/lib/recipes/image";
 import { toastActionMessage } from "@/lib/toast-action";
 import { cn } from "@/lib/utils";
 
@@ -200,12 +204,10 @@ const RecipeForm = ({
             }}
           >
             {previewUrl || savedRecipeImage ? (
-              // The saved recipe image is served by this app. A replacement is a blob.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={previewUrl || savedRecipeImage?.src}
+              <RecipeImage
+                src={previewUrl || savedRecipeImage?.src || ""}
                 alt={previewUrl ? "" : (savedRecipeImage?.alt ?? "")}
-                className="absolute inset-0 h-full w-full object-cover"
+                className="absolute inset-0"
               />
             ) : (
               <>
@@ -222,7 +224,7 @@ const RecipeForm = ({
           <input
             ref={fileInput}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept={Object.keys(recipeImageTypes).join(",")}
             className="sr-only"
             tabIndex={-1}
             onChange={(event) => {

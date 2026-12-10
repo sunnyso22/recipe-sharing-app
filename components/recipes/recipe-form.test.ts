@@ -7,6 +7,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { chooseRecipeImageFile } from "@/lib/test/choose-recipe-image";
+
 const dom = new GlobalWindow();
 const domRecord = dom as unknown as Record<string, unknown>;
 const globalRecord = globalThis as Record<string, unknown>;
@@ -195,38 +197,6 @@ const submitForm = async (root: Root) => {
 
 const text = () => document.body.textContent ?? "";
 
-const chooseFile = (file: File) => {
-  const input = document.querySelector('input[type="file"]');
-  assert.ok(input instanceof HTMLInputElement);
-  Object.defineProperty(input, "files", {
-    configurable: true,
-    value: {
-      0: file,
-      length: 1,
-      item: (index: number) => (index === 0 ? file : null),
-    },
-  });
-
-  const propsKey = Object.keys(input).find((key) =>
-    key.startsWith("__reactProps"),
-  );
-  const props = propsKey
-    ? (
-        input as unknown as Record<
-          string,
-          { onChange?: (event: unknown) => void } | undefined
-        >
-      )[propsKey]
-    : undefined;
-
-  act(() => {
-    props?.onChange?.({
-      target: input,
-      currentTarget: input,
-    });
-  });
-};
-
 const recipeImagePreview = () => {
   const preview = document.querySelector('[aria-label="Upload a recipe image"]');
   assert.ok(preview instanceof HTMLButtonElement);
@@ -391,7 +361,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
         servings: "4",
         cookTime: attempt.cookTime,
       });
-      chooseFile(
+      chooseRecipeImageFile(
         new File([Uint8Array.from([0xff, 0xd8, 0xff])], "soup.jpg", {
           type: "image/jpeg",
         }),
@@ -415,7 +385,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       servings: " 99 ",
       cookTime: sixtyCharacters,
     });
-    chooseFile(
+    chooseRecipeImageFile(
       new File([Uint8Array.from([0xff, 0xd8, 0xff])], "soup.jpg", {
         type: "image/jpeg",
       }),
@@ -434,7 +404,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
   test("servings drops a leading zero and cook time keeps one", async () => {
     const root = await renderForm();
     fillRecipe({ cuisine: "Italian", servings: "01", cookTime: "009" });
-    chooseFile(
+    chooseRecipeImageFile(
       new File([Uint8Array.from([0xff, 0xd8, 0xff])], "soup.jpg", {
         type: "image/jpeg",
       }),
@@ -522,7 +492,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
     const file = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "soup.jpg", {
       type: "image/jpeg",
     });
-    chooseFile(file);
+    chooseRecipeImageFile(file);
 
     const preview = recipeImagePreview();
     const image = preview.querySelector("img");
@@ -559,7 +529,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       return recipeImagePreview().querySelector("img")?.getAttribute("src") ?? "";
     };
 
-    chooseFile(imageFile("anim.gif", "image/gif", 32));
+    chooseRecipeImageFile(imageFile("anim.gif", "image/gif", 32));
     assert.equal(previewSrc(), "");
     assert.match(recipeImagePreview().textContent ?? "", /Upload a recipe image/);
     assert.match(
@@ -571,7 +541,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       false,
     );
 
-    chooseFile(imageFile("soup.png", "image/png", 16));
+    chooseRecipeImageFile(imageFile("soup.png", "image/png", 16));
     const pngSrc = previewSrc();
     assert.match(pngSrc, /^blob:/);
     assert.equal(
@@ -579,14 +549,14 @@ describe("recipe form cuisine, servings, and cook time", () => {
       false,
     );
 
-    chooseFile(imageFile("notes.txt", "text/plain", 8));
+    chooseRecipeImageFile(imageFile("notes.txt", "text/plain", 8));
     assert.equal(previewSrc(), pngSrc);
     assert.match(
       recipeImagePreview().textContent ?? "",
       /Use a JPEG, PNG, or WebP image\./,
     );
 
-    chooseFile(imageFile("soup.webp", "image/webp", 16));
+    chooseRecipeImageFile(imageFile("soup.webp", "image/webp", 16));
     const webpSrc = previewSrc();
     assert.match(webpSrc, /^blob:/);
     assert.notEqual(webpSrc, pngSrc);
@@ -595,12 +565,12 @@ describe("recipe form cuisine, servings, and cook time", () => {
       false,
     );
 
-    chooseFile(imageFile("full.jpg", "image/jpeg", fiveMegabytes));
+    chooseRecipeImageFile(imageFile("full.jpg", "image/jpeg", fiveMegabytes));
     const fullSrc = previewSrc();
     assert.match(fullSrc, /^blob:/);
     assert.notEqual(fullSrc, webpSrc);
 
-    chooseFile(imageFile("huge.jpg", "image/jpeg", fiveMegabytes + 1));
+    chooseRecipeImageFile(imageFile("huge.jpg", "image/jpeg", fiveMegabytes + 1));
     assert.equal(previewSrc(), fullSrc);
     assert.match(
       recipeImagePreview().textContent ?? "",
@@ -611,7 +581,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       false,
     );
 
-    chooseFile(imageFile("also.png", "image/png", fiveMegabytes));
+    chooseRecipeImageFile(imageFile("also.png", "image/png", fiveMegabytes));
     assert.match(previewSrc(), /^blob:/);
     assert.notEqual(previewSrc(), fullSrc);
     assert.equal(
@@ -657,7 +627,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       type: "image/jpeg",
     });
     fillRecipe({ cuisine: "Italian", servings: "4", cookTime: "30 mins" });
-    chooseFile(file);
+    chooseRecipeImageFile(file);
 
     assert.deepEqual(submitted, []);
     assert.deepEqual(submittedImages, []);
@@ -757,7 +727,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
     const file = new File([Uint8Array.from([1, 2, 3, 4])], "soup.jpg", {
       type: "image/jpeg",
     });
-    chooseFile(file);
+    chooseRecipeImageFile(file);
 
     const image = preview.querySelector("img");
     assert.ok(image instanceof HTMLElement);
@@ -809,7 +779,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       return recipeImagePreview().querySelector("img")?.getAttribute("src") ?? "";
     };
 
-    chooseFile(imageFile("anim.gif", "image/gif", 32));
+    chooseRecipeImageFile(imageFile("anim.gif", "image/gif", 32));
     assert.equal(previewSrc(), "/recipes/7/image");
     assert.equal(
       recipeImagePreview().querySelector("img")?.getAttribute("alt"),
@@ -824,7 +794,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       false,
     );
 
-    chooseFile(imageFile("full.jpg", "image/jpeg", fiveMegabytes));
+    chooseRecipeImageFile(imageFile("full.jpg", "image/jpeg", fiveMegabytes));
     const fullSrc = previewSrc();
     assert.match(fullSrc, /^blob:/);
     assert.equal(
@@ -832,21 +802,21 @@ describe("recipe form cuisine, servings, and cook time", () => {
       false,
     );
 
-    chooseFile(imageFile("notes.txt", "text/plain", 8));
+    chooseRecipeImageFile(imageFile("notes.txt", "text/plain", 8));
     assert.equal(previewSrc(), fullSrc);
     assert.match(
       recipeImagePreview().textContent ?? "",
       /Use a JPEG, PNG, or WebP image\./,
     );
 
-    chooseFile(imageFile("huge.jpg", "image/jpeg", fiveMegabytes + 1));
+    chooseRecipeImageFile(imageFile("huge.jpg", "image/jpeg", fiveMegabytes + 1));
     assert.equal(previewSrc(), fullSrc);
     assert.match(
       recipeImagePreview().textContent ?? "",
       /Use an image of 5 MB or smaller\./,
     );
 
-    chooseFile(imageFile("soup.png", "image/png", 16));
+    chooseRecipeImageFile(imageFile("soup.png", "image/png", 16));
     const pngSrc = previewSrc();
     assert.match(pngSrc, /^blob:/);
     assert.notEqual(pngSrc, fullSrc);
@@ -855,7 +825,7 @@ describe("recipe form cuisine, servings, and cook time", () => {
       false,
     );
 
-    chooseFile(imageFile("soup.webp", "image/webp", fiveMegabytes));
+    chooseRecipeImageFile(imageFile("soup.webp", "image/webp", fiveMegabytes));
     assert.match(previewSrc(), /^blob:/);
     assert.notEqual(previewSrc(), pngSrc);
     assert.equal(

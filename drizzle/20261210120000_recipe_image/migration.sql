@@ -44,7 +44,7 @@ BEGIN
       'recipe-images',
       'recipe-images',
       false,
-      5242880,
+      5242880, -- 5 * 1024 * 1024, the same cap as the app
       ARRAY['image/jpeg', 'image/png', 'image/webp']
     )
     ON CONFLICT (id) DO NOTHING;

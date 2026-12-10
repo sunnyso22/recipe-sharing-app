@@ -12,20 +12,12 @@ import {
   type RecipeFormSubmission,
 } from "@/lib/recipes/form";
 import { recipeImageRejection } from "@/lib/recipes/image";
-import { removeRecipeImage, saveRecipeImage } from "@/lib/recipes/image-store";
+import { discardRecipeImage, saveRecipeImage } from "@/lib/recipes/image-store";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
 import { queueToast } from "@/lib/toast";
 
 const updateFailure = {
   message: "This recipe could not be updated.",
-};
-
-const discardUploadedImage = async (path: string) => {
-  try {
-    await removeRecipeImage(path);
-  } catch {
-    // The recipe was not updated. A failed cleanup still reports that.
-  }
 };
 
 const updateRecipeAction = async (
@@ -60,7 +52,7 @@ const updateRecipeAction = async (
       uploadedPath = await saveRecipeImage(image);
     } catch {
       if (uploadedPath) {
-        await discardUploadedImage(uploadedPath);
+        await discardRecipeImage(uploadedPath);
       }
 
       return updateFailure;
@@ -76,7 +68,7 @@ const updateRecipeAction = async (
     });
   } catch {
     if (uploadedPath) {
-      await discardUploadedImage(uploadedPath);
+      await discardRecipeImage(uploadedPath);
     }
 
     return updateFailure;
@@ -84,17 +76,30 @@ const updateRecipeAction = async (
 
   if (updatedId === null) {
     if (uploadedPath) {
-      await discardUploadedImage(uploadedPath);
+      await discardRecipeImage(uploadedPath);
     }
 
     return updateFailure;
   }
 
   if (uploadedPath && previousPath && previousPath !== uploadedPath) {
-    try {
-      await removeRecipeImage(previousPath);
-    } catch {
-      // The recipe now uses the replacement. A failed cleanup still reports success.
+    const removed = await discardRecipeImage(previousPath);
+
+    if (!removed) {
+      try {
+        const restored = await updateRecipe(recipeId, user.id, {
+          ...parsed.data,
+          imagePath: previousPath,
+        });
+
+        if (restored !== null) {
+          await discardRecipeImage(uploadedPath);
+        }
+      } catch {
+        // The recipe still points at the replacement. Report the failed update.
+      }
+
+      return updateFailure;
     }
   }
 
