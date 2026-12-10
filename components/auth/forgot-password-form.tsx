@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { toast } from "sonner";
 
 import { requestPasswordResetAction } from "@/app/forgot-password/actions";
 import { FormMessage } from "@/components/form-message";
@@ -25,9 +26,23 @@ import {
   initialAuthFormState,
 } from "@/lib/auth/form";
 
+const reportPasswordReset = async (
+  state: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> => {
+  const next = await requestPasswordResetAction(state, formData);
+
+  if (next.message && !next.fieldErrors.email) {
+    toast(next.message, { duration: Infinity });
+    return { ...next, message: "" };
+  }
+
+  return next;
+};
+
 const ForgotPasswordForm = ({ notice }: { notice?: string }) => {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
-    requestPasswordResetAction,
+    reportPasswordReset,
     initialAuthFormState,
   );
   const message =

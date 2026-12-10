@@ -49,6 +49,30 @@ const reportSignIn = async (
   return next;
 };
 
+const reportSignUp = async (
+  state: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> => {
+  const next = await signUpAction(state, formData);
+  const fieldMessage =
+    next.fieldErrors.name ??
+    next.fieldErrors.email ??
+    next.fieldErrors.password ??
+    next.fieldErrors.confirmPassword;
+
+  if (next.message && !fieldMessage && next.status === "success") {
+    toast(next.message, { duration: Infinity });
+    return { ...next, message: "" };
+  }
+
+  if (next.message && !fieldMessage && next.status === "error") {
+    toast(next.message);
+    return { ...next, message: "" };
+  }
+
+  return next;
+};
+
 const AuthForm = ({
   mode,
   notice,
@@ -60,7 +84,7 @@ const AuthForm = ({
   noticeStatus?: "error" | "success";
   redirectTo?: string;
 }) => {
-  const action = mode === "sign-in" ? reportSignIn : signUpAction;
+  const action = mode === "sign-in" ? reportSignIn : reportSignUp;
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     action,
     initialAuthFormState,
