@@ -1,8 +1,27 @@
 const toastCookieName = "toast";
 
+const toastCookieOptions = {
+  httpOnly: false,
+  maxAge: 60,
+  path: "/",
+  sameSite: "lax" as const,
+};
+
 type QueuedToast = {
   message: string;
   untilClosed: boolean;
+};
+
+const queuedToastSetCookie = (value: string) => {
+  const { maxAge, path, sameSite } = toastCookieOptions;
+  const sameSiteHeader = `${sameSite.charAt(0).toUpperCase()}${sameSite.slice(1)}`;
+
+  return [
+    `${toastCookieName}=${encodeURIComponent(value)}`,
+    `Max-Age=${maxAge}`,
+    `Path=${path}`,
+    `SameSite=${sameSiteHeader}`,
+  ].join("; ");
 };
 
 const encodeQueuedToast = (queued: QueuedToast) => {
@@ -51,8 +70,15 @@ const readQueuedToast = (cookieString: string): QueuedToast | null => {
 };
 
 const clearQueuedToastCookie = () => {
-  document.cookie = `${toastCookieName}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  document.cookie = `${toastCookieName}=; path=${toastCookieOptions.path}; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 };
 
-export { clearQueuedToastCookie, encodeQueuedToast, readQueuedToast, toastCookieName };
+export {
+  clearQueuedToastCookie,
+  encodeQueuedToast,
+  queuedToastSetCookie,
+  readQueuedToast,
+  toastCookieName,
+  toastCookieOptions,
+};
 export type { QueuedToast };

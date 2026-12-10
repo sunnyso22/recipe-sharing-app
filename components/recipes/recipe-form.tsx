@@ -11,7 +11,6 @@ import {
   useFieldArray,
   useForm,
 } from "react-hook-form";
-import { toast } from "sonner";
 
 import { createRecipeAction } from "@/app/recipes/new/actions";
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
@@ -38,6 +37,7 @@ import {
   type RecipeFormState,
   type RecipeFormValues,
 } from "@/lib/recipes/form";
+import { toastActionMessage } from "@/lib/toast-action";
 
 type RecipeTextPath = {
   [Path in FieldPath<RecipeFormValues>]: FieldPathValue<
@@ -98,22 +98,13 @@ const RecipeForm = ({
   submitLabel?: string;
   pendingLabel?: string;
 }) => {
-  const reportSave = async (
-    state: RecipeFormState,
-    values: RecipeFormValues,
-  ) => {
-    const next = await action(state, values);
-
-    if (next.message) {
-      toast(next.message);
-      return { message: "" };
-    }
-
-    return next;
-  };
-  const [, submitRecipe, pending] = useActionState(reportSave, {
-    message: "",
-  });
+  const [, submitRecipe, pending] = useActionState(
+    (state: RecipeFormState, values: RecipeFormValues) =>
+      toastActionMessage(action(state, values)),
+    {
+      message: "",
+    },
+  );
   const form = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
     defaultValues: cloneRecipeValues(defaultValues),

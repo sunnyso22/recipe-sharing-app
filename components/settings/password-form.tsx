@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { toast } from "sonner";
 
 import { updatePasswordAction } from "@/app/settings/actions";
 import { Button } from "@/components/ui/button";
@@ -24,24 +23,12 @@ import {
   initialSettingsFormState,
   type SettingsFormState,
 } from "@/lib/settings/form";
-
-const reportPassword = async (
-  state: SettingsFormState,
-  formData: FormData,
-): Promise<SettingsFormState> => {
-  const next = await updatePasswordAction(state, formData);
-
-  if (next.message) {
-    toast(next.message);
-    return { ...next, message: "" };
-  }
-
-  return next;
-};
+import { toastActionMessage } from "@/lib/toast-action";
 
 const PasswordForm = () => {
   const [, formAction, pending] = useActionState(
-    reportPassword,
+    (state: SettingsFormState, formData: FormData) =>
+      toastActionMessage(updatePasswordAction(state, formData)),
     initialSettingsFormState,
   );
 

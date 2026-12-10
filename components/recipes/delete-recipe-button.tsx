@@ -3,7 +3,6 @@
 import type { AlertDialogRootActions } from "@base-ui/react/alert-dialog";
 import { Trash2 } from "lucide-react";
 import { useActionState, useRef } from "react";
-import { toast } from "sonner";
 
 import {
   deleteRecipeAction,
@@ -22,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { toastActionMessage } from "@/lib/toast-action";
 
 const initialState: DeleteRecipeState = { message: "" };
 
@@ -32,17 +32,11 @@ const DeleteRecipeButton = ({
   recipeId: number;
   size?: "default" | "sm";
 }) => {
-  const reportDelete = async (state: DeleteRecipeState, formData: FormData) => {
-    const next = await deleteRecipeAction(state, formData);
-
-    if (next.message) {
-      toast(next.message);
-      return { message: "" };
-    }
-
-    return next;
-  };
-  const [, formAction, pending] = useActionState(reportDelete, initialState);
+  const [, formAction, pending] = useActionState(
+    (state: DeleteRecipeState, formData: FormData) =>
+      toastActionMessage(deleteRecipeAction(state, formData)),
+    initialState,
+  );
   const dialogActionsRef = useRef<AlertDialogRootActions | null>(null);
 
   return (

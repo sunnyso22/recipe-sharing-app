@@ -1,43 +1,14 @@
 import assert from "node:assert/strict";
 
 import { beforeEach, describe, mock, test } from "bun:test";
-import { GlobalWindow } from "happy-dom";
 import { createElement, Fragment, type ReactNode } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-const dom = new GlobalWindow({ url: "http://localhost/" });
-const domRecord = dom as unknown as Record<string, unknown>;
+import { installHappyDom } from "@/lib/test/install-happy-dom";
+
+const dom = installHappyDom();
 const globalRecord = globalThis as Record<string, unknown>;
-
-for (const key of [
-  "window",
-  "document",
-  "HTMLElement",
-  "HTMLInputElement",
-  "HTMLTextAreaElement",
-  "HTMLFormElement",
-  "HTMLButtonElement",
-  "Node",
-  "Element",
-  "Event",
-  "InputEvent",
-  "KeyboardEvent",
-  "MouseEvent",
-  "FocusEvent",
-  "PointerEvent",
-  "MutationObserver",
-  "DocumentFragment",
-  "getComputedStyle",
-  "requestAnimationFrame",
-  "cancelAnimationFrame",
-]) {
-  if (globalRecord[key] === undefined) {
-    globalRecord[key] = key === "window" ? dom : domRecord[key];
-  }
-}
-
-globalRecord.IS_REACT_ACT_ENVIRONMENT = true;
 // React builds the action payload with the global FormData. Node's FormData
 // does not read Happy DOM controls, so the reset action would see blanks.
 globalRecord.FormData = dom.FormData;
