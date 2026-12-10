@@ -2,15 +2,11 @@ import { Suspense } from "react";
 
 import { AuthForm, AuthFormFallback } from "@/components/auth/auth-form";
 import { PageMain } from "@/components/page-main";
-import { confirmedSignInMessage } from "@/lib/auth/policy";
 import { requireSignedOut } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Sign in",
 };
-
-const confirmMessage =
-  "That confirmation link is invalid or expired. Try signing in, or create the account again.";
 
 const LoginForm = async ({
   searchParams,
@@ -20,21 +16,7 @@ const LoginForm = async ({
   const params = await searchParams;
   const returnPath = await requireSignedOut("/login", params);
 
-  const confirmed = params.confirmed === "1";
-  const notice = confirmed
-    ? confirmedSignInMessage
-    : params.error === "confirm"
-      ? confirmMessage
-      : undefined;
-
-  return (
-    <AuthForm
-      mode="sign-in"
-      notice={notice}
-      noticeStatus={confirmed ? "success" : "error"}
-      redirectTo={returnPath}
-    />
-  );
+  return <AuthForm mode="sign-in" redirectTo={returnPath} />;
 };
 
 const LoginPage = ({ searchParams }: PageProps<"/login">) => {
