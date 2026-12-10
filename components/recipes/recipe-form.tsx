@@ -11,6 +11,7 @@ import {
   useFieldArray,
   useForm,
 } from "react-hook-form";
+import { toast } from "sonner";
 
 import { createRecipeAction } from "@/app/recipes/new/actions";
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
@@ -97,7 +98,20 @@ const RecipeForm = ({
   submitLabel?: string;
   pendingLabel?: string;
 }) => {
-  const [state, submitRecipe, pending] = useActionState(action, {
+  const reportSave = async (
+    state: RecipeFormState,
+    values: RecipeFormValues,
+  ) => {
+    const next = await action(state, values);
+
+    if (next.message) {
+      toast(next.message);
+      return { message: "" };
+    }
+
+    return next;
+  };
+  const [, submitRecipe, pending] = useActionState(reportSave, {
     message: "",
   });
   const form = useForm<RecipeFormValues>({
@@ -282,7 +296,6 @@ const RecipeForm = ({
       </Card>
 
       {listMessage ? <FieldError>{listMessage}</FieldError> : null}
-      {state.message ? <FieldError>{state.message}</FieldError> : null}
 
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={pending}>

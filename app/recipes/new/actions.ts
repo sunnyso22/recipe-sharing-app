@@ -11,6 +11,7 @@ import {
   type RecipeFormValues,
 } from "@/lib/recipes/form";
 import { revalidateRecipeLists } from "@/lib/recipes/revalidate";
+import { queueToast } from "@/lib/toast";
 
 const createRecipeAction = async (
   _state: RecipeFormState,
@@ -34,6 +35,7 @@ const createRecipeAction = async (
   }
 
   revalidateRecipeLists();
+  await queueToast("Recipe created.");
   redirect(`/recipes/${recipeId}`);
 };
 

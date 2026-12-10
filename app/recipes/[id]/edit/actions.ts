@@ -12,6 +12,7 @@ import {
   type RecipeFormValues,
 } from "@/lib/recipes/form";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
+import { queueToast } from "@/lib/toast";
 
 const updateRecipeAction = async (
   recipeId: number,
@@ -43,6 +44,7 @@ const updateRecipeAction = async (
   }
 
   revalidateRecipe(updatedId);
+  await queueToast("Recipe updated.");
   redirect(`/recipes/${updatedId}`);
 };
 
