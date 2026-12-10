@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { toast } from "sonner";
 
 import { signInAction, signUpAction } from "@/app/login/actions";
 import { FormMessage } from "@/components/form-message";
@@ -29,6 +30,25 @@ import {
 } from "@/lib/auth/form";
 import { forgotPasswordPath } from "@/lib/auth/policy";
 
+const reportSignIn = async (
+  state: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> => {
+  const next = await signInAction(state, formData);
+  const fieldMessage =
+    next.fieldErrors.name ??
+    next.fieldErrors.email ??
+    next.fieldErrors.password ??
+    next.fieldErrors.confirmPassword;
+
+  if (next.status === "error" && next.message && !fieldMessage) {
+    toast(next.message);
+    return { ...next, message: "" };
+  }
+
+  return next;
+};
+
 const AuthForm = ({
   mode,
   notice,
@@ -40,7 +60,7 @@ const AuthForm = ({
   noticeStatus?: "error" | "success";
   redirectTo?: string;
 }) => {
-  const action = mode === "sign-in" ? signInAction : signUpAction;
+  const action = mode === "sign-in" ? reportSignIn : signUpAction;
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     action,
     initialAuthFormState,

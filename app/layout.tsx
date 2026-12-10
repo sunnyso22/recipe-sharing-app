@@ -3,6 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Serif, Roboto_Slab } from "next/font/google";
 
+import { AppToaster } from "@/components/app-toaster";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -62,6 +63,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
           <SiteHeader />
           {children}
           <SiteFooter />
+          <AppToaster />
         </ThemeProvider>
       </body>
     </html>
