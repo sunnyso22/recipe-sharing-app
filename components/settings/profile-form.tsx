@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { toast } from "sonner";
 
 import { updateNameAction } from "@/app/settings/actions";
-import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,11 +14,28 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { initialSettingsFormState } from "@/lib/settings/form";
+import {
+  initialSettingsFormState,
+  type SettingsFormState,
+} from "@/lib/settings/form";
+
+const reportDisplayName = async (
+  state: SettingsFormState,
+  formData: FormData,
+): Promise<SettingsFormState> => {
+  const next = await updateNameAction(state, formData);
+
+  if (next.message) {
+    toast(next.message);
+    return { ...next, message: "" };
+  }
+
+  return next;
+};
 
 const ProfileForm = ({ name, email }: { name: string; email: string }) => {
   const [state, formAction, pending] = useActionState(
-    updateNameAction,
+    reportDisplayName,
     initialSettingsFormState,
   );
 
@@ -55,7 +72,6 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
               />
             </Field>
           </FieldGroup>
-          <FormMessage message={state.message} status={state.status} />
           <Button type="submit" className="w-fit" disabled={pending}>
             {pending ? "Saving..." : "Save display name"}
           </Button>

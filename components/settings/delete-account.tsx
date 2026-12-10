@@ -3,6 +3,7 @@
 import type { AlertDialogRootActions } from "@base-ui/react/alert-dialog";
 import { Trash2 } from "lucide-react";
 import { useActionState, useRef } from "react";
+import { toast } from "sonner";
 
 import { deleteAccountAction } from "@/app/settings/actions";
 import {
@@ -27,16 +28,32 @@ import {
 } from "@/components/ui/card";
 import {
   Field,
-  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { initialSettingsFormState } from "@/lib/settings/form";
+import {
+  initialSettingsFormState,
+  type SettingsFormState,
+} from "@/lib/settings/form";
+
+const reportDelete = async (
+  state: SettingsFormState,
+  formData: FormData,
+): Promise<SettingsFormState> => {
+  const next = await deleteAccountAction(state, formData);
+
+  if (next.message) {
+    toast(next.message);
+    return { ...next, message: "" };
+  }
+
+  return next;
+};
 
 const DeleteAccount = () => {
   const [state, formAction, pending] = useActionState(
-    deleteAccountAction,
+    reportDelete,
     initialSettingsFormState,
   );
   const dialogActionsRef = useRef<AlertDialogRootActions | null>(null);
@@ -78,7 +95,7 @@ const DeleteAccount = () => {
                 This cannot be undone. Enter your password to confirm.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <form action={formAction} className="flex flex-col gap-4">
+            <form action={formAction} className="flex flex-col gap-4" noValidate>
               <FieldGroup className="gap-4">
                 <Field data-invalid={hasError || undefined}>
                   <FieldLabel htmlFor="delete-account-password">
@@ -93,7 +110,6 @@ const DeleteAccount = () => {
                     maxLength={128}
                     aria-invalid={hasError || undefined}
                   />
-                  <FieldError>{hasError ? state.message : null}</FieldError>
                 </Field>
               </FieldGroup>
               <AlertDialogFooter>
