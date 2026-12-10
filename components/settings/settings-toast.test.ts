@@ -16,8 +16,34 @@ globalRecord.FormData = dom.FormData;
 let rejectCurrentPassword = false;
 let rejectDisplayName = false;
 let rejectDelete = false;
+let liveSession = "old";
+let settingsHref = "/settings";
 
 const queuedCookies: { name: string; value: string }[] = [];
+
+const setQueuedCookie = (name: string, value: string) => {
+  const index = queuedCookies.findIndex((cookie) => cookie.name === name);
+
+  if (index >= 0) {
+    queuedCookies.splice(index, 1);
+  }
+
+  queuedCookies.push({ name, value });
+};
+
+const sessionFrom = (cookieHeader: string) => {
+  const token = cookieHeader.match(/(?:^|;\s*)session=([^;]+)/)?.[1];
+
+  if (!token) {
+    return "";
+  }
+
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    return token;
+  }
+};
 
 mock.module("next/navigation", () => ({
   redirect: (url: string) => {
@@ -27,7 +53,9 @@ mock.module("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
     push: () => undefined,
-    replace: () => undefined,
+    replace: (url: string) => {
+      settingsHref = url;
+    },
     refresh: () => undefined,
   }),
 }));
@@ -65,25 +93,33 @@ mock.module("next/headers", () => ({
       document.cookie = `${name}=; path=/; max-age=0`;
     },
   }),
-  headers: async () => new Headers(),
+  headers: async () => new Headers({ cookie: "session=old" }),
 }));
 
 mock.module("@/lib/auth/auth", () => ({
   auth: {
     api: {
-      getSession: async () => ({
-        user: {
-          id: "user-1",
-          email: "ada@example.com",
-          name: "Ada Lovelace",
-          emailVerified: true,
-        },
-      }),
+      getSession: async ({ headers: requestHeaders }: { headers: Headers }) => {
+        if (sessionFrom(requestHeaders.get("cookie") ?? "") !== liveSession) {
+          return null;
+        }
+
+        return {
+          user: {
+            id: "user-1",
+            email: "ada@example.com",
+            name: "Ada Lovelace",
+            emailVerified: true,
+          },
+        };
+      },
       changePassword: async () => {
         if (rejectCurrentPassword) {
           throw new Error("rejected");
         }
 
+        liveSession = "new";
+        setQueuedCookie("session", "new");
         return {};
       },
       updateUser: async () => {
@@ -112,6 +148,7 @@ const { toast } = await import("sonner");
 const passwordUpdated = "Password updated.";
 
 let root: Root | null = null;
+let pageRoot: Root | null = null;
 
 const renderNode = async (page: ReactNode) => {
   const container = document.createElement("div");
@@ -130,6 +167,44 @@ const renderSettings = async () => {
     searchParams: Promise.resolve({}),
   });
   await renderNode(page);
+};
+
+const searchFromHref = (href: string) => {
+  return Object.fromEntries(new URLSearchParams(href.split("?")[1] ?? ""));
+};
+
+const renderSettingsPage = async (
+  search: Record<string, string | string[] | undefined>,
+) => {
+  if (pageRoot) {
+    await act(async () => {
+      pageRoot?.unmount();
+    });
+    pageRoot = null;
+  }
+
+  const page = await SettingsForms({
+    searchParams: Promise.resolve(search),
+  });
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  pageRoot = createRoot(host);
+
+  await act(async () => {
+    pageRoot?.render(page);
+  });
+};
+
+const renderSettingsKeepingToaster = async () => {
+  const toasterHost = document.createElement("div");
+  document.body.appendChild(toasterHost);
+  root = createRoot(toasterHost);
+
+  await act(async () => {
+    root?.render(createElement(AppToaster));
+  });
+
+  await renderSettingsPage({});
 };
 
 const renderHome = async () => {
@@ -237,6 +312,13 @@ const passwordInputs = [
 ];
 
 const unmountPage = async () => {
+  if (pageRoot) {
+    await act(async () => {
+      pageRoot?.unmount();
+    });
+    pageRoot = null;
+  }
+
   if (root) {
     await act(async () => {
       root?.unmount();
@@ -252,10 +334,13 @@ describe("settings toasts", () => {
     rejectCurrentPassword = false;
     rejectDisplayName = false;
     rejectDelete = false;
+    liveSession = "old";
+    settingsHref = "/settings";
 
     await unmountPage();
     toast.dismiss();
     queuedCookies.length = 0;
+    setQueuedCookie("session", "old");
     document.cookie = "toast=; path=/; max-age=0";
   });
 
@@ -319,6 +404,60 @@ describe("settings toasts", () => {
     });
 
     assert.equal(document.body.textContent?.includes(passwordUpdated), false);
+  });
+
+  test("a successful settings password change stays on the password tab and signed in", async () => {
+    await renderSettingsKeepingToaster();
+    await openTab("Password");
+    setFieldValue("current-password", "oldpass1");
+    setFieldValue("new-password", "longpass");
+    setFieldValue("confirm-new-password", "longpass");
+
+    let redirected = "";
+
+    try {
+      await submitNamed("Update password");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!message.startsWith("NEXT_REDIRECT:")) {
+        throw error;
+      }
+      redirected = message.slice("NEXT_REDIRECT:".length);
+    }
+
+    assert.equal(redirected, "");
+    assert.equal(settingsHref, "/settings?tab=password");
+
+    try {
+      await renderSettingsPage(searchFromHref(settingsHref));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!message.startsWith("NEXT_REDIRECT:")) {
+        throw error;
+      }
+      redirected = message.slice("NEXT_REDIRECT:".length);
+    }
+
+    assert.equal(redirected, "");
+
+    const passwordInput = document.getElementById("current-password");
+    assert.ok(passwordInput);
+    assert.equal(
+      passwordInput.closest("[data-slot='tabs-content']")?.hasAttribute("hidden"),
+      false,
+    );
+    const displayName = document.getElementById("profile-display-name");
+    assert.equal(
+      displayName === null ||
+        displayName.closest("[data-slot='tabs-content']")?.hasAttribute("hidden") ===
+          true,
+      true,
+    );
+    assert.equal(
+      document.body.textContent?.includes(passwordUpdated),
+      true,
+    );
+    assert.equal(document.body.textContent?.includes("Sign in"), false);
   });
 
   test("a blank settings password stays in the form line and is not toasted", async () => {

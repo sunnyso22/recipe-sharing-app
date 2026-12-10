@@ -14,8 +14,33 @@ const globalRecord = globalThis as Record<string, unknown>;
 globalRecord.FormData = dom.FormData;
 
 let resetUser: { email: string } | null = { email: "ada@example.com" };
+let liveSession = "";
 
 const queuedCookies: { name: string; value: string }[] = [];
+
+const setQueuedCookie = (name: string, value: string) => {
+  const index = queuedCookies.findIndex((cookie) => cookie.name === name);
+
+  if (index >= 0) {
+    queuedCookies.splice(index, 1);
+  }
+
+  queuedCookies.push({ name, value });
+};
+
+const sessionFrom = (cookieHeader: string) => {
+  const token = cookieHeader.match(/(?:^|;\s*)session=([^;]+)/)?.[1];
+
+  if (!token) {
+    return "";
+  }
+
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    return token;
+  }
+};
 
 mock.module("next/navigation", () => ({
   redirect: (url: string) => {
@@ -69,10 +94,34 @@ mock.module("next/headers", () => ({
 mock.module("@/lib/auth/auth", () => ({
   auth: {
     api: {
-      getSession: async () => null,
-      resetPassword: async () => ({}),
-      signOut: async () => ({}),
-      signInEmail: async () => ({}),
+      getSession: async ({ headers: requestHeaders }: { headers: Headers }) => {
+        if (sessionFrom(requestHeaders.get("cookie") ?? "") !== liveSession) {
+          return null;
+        }
+
+        return {
+          user: {
+            id: "user-1",
+            email: "ada@example.com",
+            name: "Ada Lovelace",
+            emailVerified: true,
+          },
+        };
+      },
+      resetPassword: async () => {
+        resetUser = null;
+        return {};
+      },
+      signOut: async () => {
+        liveSession = "";
+        setQueuedCookie("session", "");
+        return {};
+      },
+      signInEmail: async () => {
+        liveSession = "new";
+        setQueuedCookie("session", "new");
+        return {};
+      },
     },
   },
 }));
@@ -83,6 +132,7 @@ mock.module("@/lib/auth/reset-record", () => ({
 }));
 
 const { ResetPasswordRequest } = await import("@/app/reset-password/page");
+const { HeaderAccount } = await import("@/components/auth/auth-nav");
 const { default: Home } = await import("@/app/page");
 const { AppToaster } = await import("@/components/app-toaster");
 const { toast } = await import("sonner");
@@ -112,15 +162,6 @@ const renderReset = async (
     searchParams: Promise.resolve(searchParams),
   });
   await renderNode(page);
-};
-
-const renderHome = async () => {
-  await renderNode(createElement(Home));
-  await act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
-  });
 };
 
 const field = (id: string) => {
@@ -170,6 +211,7 @@ const unmountPage = async () => {
 describe("reset password toast", () => {
   beforeEach(async () => {
     resetUser = { email: "ada@example.com" };
+    liveSession = "";
 
     await unmountPage();
     toast.dismiss();
@@ -195,14 +237,25 @@ describe("reset password toast", () => {
     }
 
     assert.equal(opened, "/");
+    assert.equal(resetUser, null);
     assert.equal(document.body.textContent?.includes(passwordUpdated), false);
 
     await unmountPage();
-    await renderHome();
+    const account = await HeaderAccount();
+    await renderNode(
+      createElement(Fragment, null, createElement(Home), account),
+    );
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
 
     const toasts = document.querySelectorAll("[data-sonner-toast]");
     assert.equal(toasts.length, 1);
     assert.equal(toasts[0]?.textContent?.includes(passwordUpdated), true);
+    assert.equal(document.body.textContent?.includes("Ada Lovelace"), true);
+    assert.equal(document.body.textContent?.includes("Reset link expired"), false);
     assert.equal(document.body.textContent?.includes("Choose a new password"), false);
 
     const close = document.querySelector("[data-close-button]");

@@ -4,6 +4,26 @@ import { PageMain } from "@/components/page-main";
 import { SettingsTabs } from "@/components/settings/account-settings";
 import { requireSignedInUser } from "@/lib/auth/session";
 
+const settingsTabs = ["profile", "appearance", "password", "account"] as const;
+
+type SettingsTab = (typeof settingsTabs)[number];
+
+const isSettingsTab = (value: string): value is SettingsTab => {
+  return settingsTabs.some((tab) => tab === value);
+};
+
+const settingsTab = (
+  params: Record<string, string | string[] | undefined>,
+): SettingsTab => {
+  const value = params.tab;
+
+  if (typeof value === "string" && isSettingsTab(value)) {
+    return value;
+  }
+
+  return "profile";
+};
+
 export const metadata = {
   title: "Settings",
 };
@@ -14,8 +34,15 @@ const SettingsForms = async ({
   searchParams: PageProps<"/settings">["searchParams"];
 }) => {
   const user = await requireSignedInUser("/settings", searchParams);
+  const params = await searchParams;
 
-  return <SettingsTabs name={user.name} email={user.email} />;
+  return (
+    <SettingsTabs
+      name={user.name}
+      email={user.email}
+      tab={settingsTab(params)}
+    />
+  );
 };
 
 const SettingsFallback = () => {
