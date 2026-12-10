@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { updatePasswordAction } from "@/app/settings/actions";
+import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,9 +27,11 @@ import {
 import { toastActionMessage } from "@/lib/toast-action";
 
 const PasswordForm = () => {
-  const [, formAction, pending] = useActionState(
-    (state: SettingsFormState, formData: FormData) =>
-      toastActionMessage(updatePasswordAction(state, formData)),
+  const [state, formAction, pending] = useActionState(
+    (formState: SettingsFormState, formData: FormData) =>
+      toastActionMessage(updatePasswordAction(formState, formData), {
+        skip: (next) => next.status !== "success",
+      }),
     initialSettingsFormState,
   );
 
@@ -86,6 +89,10 @@ const PasswordForm = () => {
               />
             </Field>
           </FieldGroup>
+          <FormMessage
+            message={state.status === "error" ? state.message : ""}
+            status="error"
+          />
           <Button type="submit" className="w-fit" disabled={pending}>
             {pending ? "Updating..." : "Update password"}
           </Button>

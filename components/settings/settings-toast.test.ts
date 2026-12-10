@@ -187,6 +187,17 @@ const submitNamed = async (label: string) => {
   });
 };
 
+const assertFormLine = (sentence: string, buttonLabel: string) => {
+  const form = document.querySelector("form");
+  assert.ok(form);
+  const html = form.innerHTML;
+  const sentenceAt = html.indexOf(sentence);
+  const buttonAt = html.indexOf(buttonLabel);
+  assert.ok(sentenceAt >= 0, sentence);
+  assert.ok(buttonAt > sentenceAt, buttonLabel);
+  assert.equal(document.querySelectorAll("[data-sonner-toast]").length, 0);
+};
+
 const unmountPage = async () => {
   if (root) {
     await act(async () => {
@@ -246,57 +257,6 @@ describe("settings toasts", () => {
 
     const close = document.querySelector("[data-close-button]");
     assert.ok(close instanceof HTMLButtonElement);
-  });
-
-  test("a blank settings password toasts Enter your current password. and then closes on its own", async () => {
-    await renderSettings();
-    await openTab("Password");
-    await submitNamed("Update password");
-
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Enter your current password."), false);
-    assert.equal(document.body.textContent?.includes("Enter your current password."), true);
-
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 3900);
-      });
-    });
-    assert.equal(document.body.textContent?.includes("Enter your current password."), true);
-
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 400);
-      });
-    });
-    assert.equal(document.body.textContent?.includes("Enter your current password."), false);
-
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
-    });
-  });
-
-  test("passwords that do not match toast Passwords do not match. and can be closed early", async () => {
-    await renderSettings();
-    await openTab("Password");
-    setFieldValue("current-password", "oldpass1");
-    setFieldValue("new-password", "longpass");
-    setFieldValue("confirm-new-password", "otherpass");
-    await submitNamed("Update password");
-
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Passwords do not match."), false);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Passwords do not match."), true);
-
-    const close = document.querySelector("[data-close-button]");
-    assert.ok(close instanceof HTMLButtonElement);
 
     await act(async () => {
       close.click();
@@ -315,16 +275,29 @@ describe("settings toasts", () => {
       });
     });
 
-    assert.equal(document.body.textContent?.includes("Passwords do not match."), false);
-
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
-    });
+    assert.equal(document.body.textContent?.includes(passwordUpdated), false);
   });
 
-  test("a wrong current password toasts Current password is incorrect.", async () => {
+  test("a blank settings password stays in the form line and is not toasted", async () => {
+    await renderSettings();
+    await openTab("Password");
+    await submitNamed("Update password");
+
+    assertFormLine("Enter your current password.", "Update password");
+  });
+
+  test("passwords that do not match stay in the form line and are not toasted", async () => {
+    await renderSettings();
+    await openTab("Password");
+    setFieldValue("current-password", "oldpass1");
+    setFieldValue("new-password", "longpass");
+    setFieldValue("confirm-new-password", "otherpass");
+    await submitNamed("Update password");
+
+    assertFormLine("Passwords do not match.", "Update password");
+  });
+
+  test("a wrong current password stays in the form line and is not toasted", async () => {
     rejectCurrentPassword = true;
     await renderSettings();
     await openTab("Password");
@@ -333,21 +306,14 @@ describe("settings toasts", () => {
     setFieldValue("confirm-new-password", "longpass");
     await submitNamed("Update password");
 
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Current password is incorrect."), false);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Current password is incorrect."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
+    assertFormLine("Current password is incorrect.", "Update password");
     assert.equal(
       document.body.textContent?.includes("Choose a new password for this account."),
       true,
     );
   });
 
-  test("a short new password toasts Use at least 8 characters.", async () => {
+  test("a short new password stays in the form line and is not toasted", async () => {
     await renderSettings();
     await openTab("Password");
     setFieldValue("current-password", "oldpass1");
@@ -355,17 +321,10 @@ describe("settings toasts", () => {
     setFieldValue("confirm-new-password", "short");
     await submitNamed("Update password");
 
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Use at least 8 characters."), false);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Use at least 8 characters."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
+    assertFormLine("Use at least 8 characters.", "Update password");
   });
 
-  test("a missing password confirmation toasts Confirm your password.", async () => {
+  test("a missing password confirmation stays in the form line and is not toasted", async () => {
     await renderSettings();
     await openTab("Password");
     setFieldValue("current-password", "oldpass1");
@@ -373,17 +332,10 @@ describe("settings toasts", () => {
     setFieldValue("confirm-new-password", "");
     await submitNamed("Update password");
 
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Confirm your password."), false);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Confirm your password."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
+    assertFormLine("Confirm your password.", "Update password");
   });
 
-  test("a password over 128 characters toasts Use 128 characters or fewer.", async () => {
+  test("a password over 128 characters stays in the form line and is not toasted", async () => {
     await renderSettings();
     await openTab("Password");
     setFieldValue("current-password", "p".repeat(129));
@@ -391,29 +343,15 @@ describe("settings toasts", () => {
     setFieldValue("confirm-new-password", "longpass");
     await submitNamed("Update password");
 
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Use 128 characters or fewer."), false);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Use 128 characters or fewer."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
+    assertFormLine("Use 128 characters or fewer.", "Update password");
   });
 
-  test("a display name over 80 characters toasts Use 80 characters or fewer.", async () => {
+  test("a display name over 80 characters stays in the form line and is not toasted", async () => {
     await renderSettings();
     setFieldValue("profile-display-name", "a".repeat(81));
     await submitNamed("Save display name");
 
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Use 80 characters or fewer."), false);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Use 80 characters or fewer."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
+    assertFormLine("Use 80 characters or fewer.", "Save display name");
   });
 
   test("changing the display name toasts Display name updated. and the form line is gone", async () => {
@@ -434,26 +372,19 @@ describe("settings toasts", () => {
     assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
   });
 
-  test("a blank display name toasts Enter a display name.", async () => {
+  test("a blank display name stays in the form line and is not toasted", async () => {
     await renderSettings();
     setFieldValue("profile-display-name", "   ");
     await submitNamed("Save display name");
 
-    const form = document.querySelector("form");
-    assert.ok(form);
-    assert.equal(form.textContent?.includes("Enter a display name."), false);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Enter a display name."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
+    assertFormLine("Enter a display name.", "Save display name");
     assert.equal(
       document.body.textContent?.includes("This is the name shown next to your recipes."),
       true,
     );
   });
 
-  test("a failed display name save toasts Something went wrong. Try again.", async () => {
+  test("a failed display name save toasts Something went wrong. Try again. and then closes on its own", async () => {
     rejectDisplayName = true;
     await renderSettings();
     setFieldValue("profile-display-name", "Grace Hopper");
@@ -469,7 +400,26 @@ describe("settings toasts", () => {
       toasts[0]?.textContent?.includes("Something went wrong. Try again."),
       true,
     );
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
+
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 3900);
+      });
+    });
+    assert.equal(
+      document.body.textContent?.includes("Something went wrong. Try again."),
+      true,
+    );
+
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 400);
+      });
+    });
+    assert.equal(
+      document.body.textContent?.includes("Something went wrong. Try again."),
+      false,
+    );
   });
 
   test("a successful account delete opens home with the toast Account deleted.", async () => {
@@ -525,7 +475,7 @@ describe("settings toasts", () => {
     assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
   });
 
-  test("a missing delete-account password toasts Enter your password. above the open dialog", async () => {
+  test("a missing delete-account password stays under the field and is not toasted", async () => {
     await renderSettings();
     await openTab("Account");
 
@@ -555,22 +505,17 @@ describe("settings toasts", () => {
     const stillOpen = document.querySelector("[data-slot='alert-dialog-content']");
     assert.ok(stillOpen);
     assert.equal(stillOpen.textContent?.includes("Delete your account?"), true);
-    assert.equal(stillOpen.textContent?.includes("Enter your password."), false);
-    assert.equal(stillOpen.querySelector("[data-slot='field-error']"), null);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Enter your password."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
-
-    const toaster = document.querySelector("[data-sonner-toaster]");
-    assert.ok(toaster instanceof HTMLElement);
-    const zIndex = Number(getComputedStyle(toaster).zIndex);
-    assert.equal(Number.isFinite(zIndex), true);
-    assert.equal(zIndex > 50, true);
+    const field = stillOpen
+      .querySelector("#delete-account-password")
+      ?.closest("[data-slot='field']");
+    assert.equal(
+      field?.querySelector("[data-slot='field-error']")?.textContent,
+      "Enter your password.",
+    );
+    assert.equal(document.querySelectorAll("[data-sonner-toast]").length, 0);
   });
 
-  test("a wrong delete-account password toasts Password is incorrect. and the dialog stays open", async () => {
+  test("a wrong delete-account password stays under the field and the dialog stays open", async () => {
     rejectDelete = true;
     await renderSettings();
     await openTab("Account");
@@ -603,16 +548,13 @@ describe("settings toasts", () => {
     const stillOpen = document.querySelector("[data-slot='alert-dialog-content']");
     assert.ok(stillOpen);
     assert.equal(stillOpen.textContent?.includes("Delete your account?"), true);
-    assert.equal(stillOpen.textContent?.includes("Password is incorrect."), false);
-    assert.equal(stillOpen.querySelector("[data-slot='field-error']"), null);
-
-    const toasts = document.querySelectorAll("[data-sonner-toast]");
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0]?.textContent?.includes("Password is incorrect."), true);
-    assert.ok(document.querySelector("[data-close-button]") instanceof HTMLButtonElement);
-
-    const toaster = document.querySelector("[data-sonner-toaster]");
-    assert.ok(toaster instanceof HTMLElement);
-    assert.equal(Number(getComputedStyle(toaster).zIndex) > 50, true);
+    const field = stillOpen
+      .querySelector("#delete-account-password")
+      ?.closest("[data-slot='field']");
+    assert.equal(
+      field?.querySelector("[data-slot='field-error']")?.textContent,
+      "Password is incorrect.",
+    );
+    assert.equal(document.querySelectorAll("[data-sonner-toast]").length, 0);
   });
 });

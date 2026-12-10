@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { updateNameAction } from "@/app/settings/actions";
+import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,7 +23,11 @@ import { toastActionMessage } from "@/lib/toast-action";
 const ProfileForm = ({ name, email }: { name: string; email: string }) => {
   const [state, formAction, pending] = useActionState(
     (formState: SettingsFormState, formData: FormData) =>
-      toastActionMessage(updateNameAction(formState, formData)),
+      toastActionMessage(updateNameAction(formState, formData), {
+        skip: (next) =>
+          next.status === "error" &&
+          next.message !== "Something went wrong. Try again.",
+      }),
     initialSettingsFormState,
   );
 
@@ -59,6 +64,10 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
               />
             </Field>
           </FieldGroup>
+          <FormMessage
+            message={state.status === "error" ? state.message : ""}
+            status="error"
+          />
           <Button type="submit" className="w-fit" disabled={pending}>
             {pending ? "Saving..." : "Save display name"}
           </Button>

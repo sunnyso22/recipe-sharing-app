@@ -27,20 +27,16 @@ import {
 } from "@/components/ui/card";
 import {
   Field,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  initialSettingsFormState,
-  type SettingsFormState,
-} from "@/lib/settings/form";
-import { toastActionMessage } from "@/lib/toast-action";
+import { initialSettingsFormState } from "@/lib/settings/form";
 
 const DeleteAccount = () => {
   const [state, formAction, pending] = useActionState(
-    (formState: SettingsFormState, formData: FormData) =>
-      toastActionMessage(deleteAccountAction(formState, formData)),
+    deleteAccountAction,
     initialSettingsFormState,
   );
   const dialogActionsRef = useRef<AlertDialogRootActions | null>(null);
@@ -97,6 +93,7 @@ const DeleteAccount = () => {
                     maxLength={128}
                     aria-invalid={hasError || undefined}
                   />
+                  <FieldError>{hasError ? state.message : null}</FieldError>
                 </Field>
               </FieldGroup>
               <AlertDialogFooter>
