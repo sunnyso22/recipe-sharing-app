@@ -8,14 +8,20 @@ import {
   recipeFormError,
   recipeFormSchema,
   type RecipeFormState,
-  type RecipeFormValues,
+  type RecipeFormSubmission,
 } from "@/lib/recipes/form";
+import { recipeImageRejection } from "@/lib/recipes/image";
+import { discardRecipeImage, saveRecipeImage } from "@/lib/recipes/image-store";
 import { revalidateRecipeLists } from "@/lib/recipes/revalidate";
 import { queueToast } from "@/lib/toast";
 
+const saveFailure = {
+  message: "Could not save this recipe. Try again.",
+};
+
 const createRecipeAction = async (
   _state: RecipeFormState,
-  input: RecipeFormValues,
+  input: RecipeFormSubmission,
 ): Promise<RecipeFormState> => {
   const user = await requireSignedInUser("/recipes/new");
   const parsed = recipeFormSchema.safeParse(input);
@@ -24,14 +30,30 @@ const createRecipeAction = async (
     return recipeFormError(parsed.error);
   }
 
+  const image = input.image;
+
+  if (!image || recipeImageRejection(image)) {
+    return saveFailure;
+  }
+
+  let imagePath: string;
+
+  try {
+    imagePath = await saveRecipeImage(image);
+  } catch {
+    return saveFailure;
+  }
+
   let recipeId: number;
 
   try {
-    recipeId = await createRecipe(user.id, parsed.data);
+    recipeId = await createRecipe(user.id, {
+      ...parsed.data,
+      imagePath,
+    });
   } catch {
-    return {
-      message: "Could not save this recipe. Try again.",
-    };
+    await discardRecipeImage(imagePath);
+    return saveFailure;
   }
 
   revalidateRecipeLists();

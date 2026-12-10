@@ -89,6 +89,10 @@ const EditRecipeForm = async ({
       action={updateRecipeAction.bind(null, recipe.id)}
       defaultValues={toFormValues(recipe)}
       submitLabel="Update recipe"
+      savedRecipeImage={{
+        src: `/recipes/${recipe.id}/image`,
+        alt: recipe.title,
+      }}
     />
   );
 };

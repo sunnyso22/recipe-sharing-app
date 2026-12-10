@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
-import { RecipeCover } from "@/components/recipes/recipe-cover";
 import {
   RecipeEngagement,
   RecipeEngagementFallback,
 } from "@/components/recipes/recipe-engagement";
+import { RecipeImage } from "@/components/recipes/recipe-image";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Card,
@@ -61,11 +61,10 @@ const RecipeDetail = async ({
   return (
     <article className="flex flex-col gap-10">
       <div className="grid items-stretch gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-        <Card className="p-0">
-          <RecipeCover
-            priority
-            sizes="(max-width: 1024px) 100vw, 60vw"
-            className="block"
+        <Card className="overflow-hidden p-0">
+          <RecipeImage
+            src={`/recipes/${recipe.id}/image`}
+            alt={recipe.title}
           />
         </Card>
         <header className="flex h-full flex-col gap-4 lg:py-4">

@@ -11,6 +11,7 @@ const recipe = {
   cuisine: "Italian",
   servings: 4,
   cookTime: "30 mins",
+  imagePath: "11111111-1111-4111-8111-111111111111.jpg",
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedAt: new Date("2026-01-02T00:00:00Z"),
   ingredients: [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }],
@@ -55,7 +56,7 @@ const inputValue = (html: string, id: string) => {
   return value[1];
 };
 
-test("editing a recipe shows its saved cuisine, servings, and cook time", async () => {
+test("editing a recipe shows its saved cuisine, servings, cook time, and recipe image", async () => {
   const form = await EditRecipeForm({
     params: Promise.resolve({ id: "7" }),
     searchParams: Promise.resolve({}),
@@ -65,4 +66,19 @@ test("editing a recipe shows its saved cuisine, servings, and cook time", async 
   assert.equal(inputValue(html, "cuisine"), "Italian");
   assert.equal(inputValue(html, "servings"), "4");
   assert.equal(inputValue(html, "cookTime"), "30 mins");
+
+  const imageAt = html.indexOf('src="/recipes/7/image"');
+  assert.ok(imageAt >= 0);
+  const tagStart = html.lastIndexOf("<img", imageAt);
+  const tagEnd = html.indexOf(">", imageAt);
+  const tag = html.slice(tagStart, tagEnd + 1);
+  const frameStart = html.lastIndexOf("<button", imageAt);
+
+  assert.match(tag, /alt="Tomato soup"/);
+  assert.match(tag, /object-cover/);
+  assert.match(html.slice(frameStart, tagEnd), /aspect-3\/2/);
+  assert.match(html.slice(frameStart, tagEnd), /overflow-hidden/);
+  assert.match(html, /aria-label="Upload a recipe image"/);
+  assert.equal(html.includes(">Upload a recipe image<"), false);
+  assert.equal(html.includes("recipe-placeholder"), false);
 });

@@ -109,7 +109,10 @@ const clearRecipeChildren = async (
     .where(eq(instructionsTable.recipeId, recipeId));
 };
 
-const createRecipe = (userId: string, recipe: NewRecipe) => {
+const createRecipe = (
+  userId: string,
+  recipe: NewRecipe & { imagePath: string },
+) => {
   return db.transaction(async (tx) => {
     const [created] = await tx
       .insert(recipesTable)
@@ -117,6 +120,7 @@ const createRecipe = (userId: string, recipe: NewRecipe) => {
         userId,
         title: recipe.title,
         description: recipe.description,
+        imagePath: recipe.imagePath,
         ...cuisineServingsAndCookTime(recipe),
       })
       .returning({ id: recipesTable.id });
@@ -134,7 +138,7 @@ const createRecipe = (userId: string, recipe: NewRecipe) => {
 const updateRecipe = (
   recipeId: number,
   actorId: string,
-  recipe: NewRecipe,
+  recipe: NewRecipe & { imagePath?: string },
 ) => {
   return db.transaction(async (tx) => {
     const [updated] = await tx
@@ -143,6 +147,7 @@ const updateRecipe = (
         title: recipe.title,
         description: recipe.description,
         ...cuisineServingsAndCookTime(recipe),
+        ...(recipe.imagePath ? { imagePath: recipe.imagePath } : {}),
         updatedAt: new Date(),
       })
       .where(
@@ -161,11 +166,20 @@ const updateRecipe = (
   });
 };
 
+const listRecipeImagePaths = async (userId: string) => {
+  const rows = await db
+    .select({ imagePath: recipesTable.imagePath })
+    .from(recipesTable)
+    .where(eq(recipesTable.userId, userId));
+
+  return rows.map((row) => row.imagePath);
+};
+
 const deleteRecipe = async (recipeId: number, actorId: string) => {
   const [deleted] = await db
     .delete(recipesTable)
     .where(and(eq(recipesTable.id, recipeId), eq(recipesTable.userId, actorId)))
-    .returning({ id: recipesTable.id });
+    .returning({ id: recipesTable.id, imagePath: recipesTable.imagePath });
 
   return deleted ?? null;
 };
@@ -175,6 +189,7 @@ export {
   deleteRecipe,
   getRecipe,
   getRecipeByParam,
+  listRecipeImagePaths,
   loadRecipeListPage,
   updateRecipe,
 };

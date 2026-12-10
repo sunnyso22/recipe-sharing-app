@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { RecipeCover } from "@/components/recipes/recipe-cover";
 import { RecipeEngagement } from "@/components/recipes/recipe-engagement";
+import { RecipeImage } from "@/components/recipes/recipe-image";
 import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
 
 type RecipeCardProps = {
@@ -22,9 +22,10 @@ const RecipeCard = ({
   eager = false,
 }: RecipeCardProps) => {
   return (
-    <Card className="relative h-full transition-shadow hover:shadow-lg">
-      <RecipeCover
-        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+    <Card className="relative h-full pt-0 transition-shadow hover:shadow-lg">
+      <RecipeImage
+        src={`/recipes/${id}/image`}
+        alt={title}
         loading={eager ? "eager" : "lazy"}
       />
       <CardHeader className="items-center">
