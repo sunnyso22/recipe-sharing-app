@@ -76,7 +76,12 @@ const updatePasswordAction = async (
       headers: await requestHeaders(),
     });
   } catch {
-    return settingsState("error", "Current password is incorrect.");
+    return settingsState(
+      "error",
+      "Current password is incorrect.",
+      {},
+      "currentPassword",
+    );
   }
 
   return settingsState("success", "Password updated.");

@@ -30,6 +30,8 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
       }),
     initialSettingsFormState,
   );
+  const invalidName =
+    (state.status === "error" && state.field === "name") || undefined;
 
   return (
     <Card>
@@ -48,7 +50,7 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
               <FieldLabel htmlFor="profile-email">Email</FieldLabel>
               <Input id="profile-email" defaultValue={email} readOnly disabled />
             </Field>
-            <Field>
+            <Field data-invalid={invalidName}>
               <FieldLabel htmlFor="profile-display-name">
                 Display name
               </FieldLabel>
@@ -61,6 +63,7 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
                 defaultValue={state.values.name ?? name}
                 required
                 maxLength={80}
+                aria-invalid={invalidName}
               />
             </Field>
           </FieldGroup>
