@@ -15,6 +15,7 @@ const recipe = {
   cuisine: "Italian",
   servings: 4,
   cookTime: "30 mins",
+  imagePath: "11111111-1111-4111-8111-111111111111.jpg",
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedAt: new Date("2026-01-02T00:00:00Z"),
   ingredients: [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }],
@@ -94,6 +95,23 @@ beforeEach(() => {
   recipe.servings = 4;
   recipe.cookTime = "30 mins";
   recipe.ingredients = [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }];
+});
+
+test("a recipe page shows the saved recipe image cropped to the 3:2 frame", async () => {
+  const html = await recipeHtml();
+  const imageAt = html.indexOf('src="/recipes/7/image"');
+  assert.ok(imageAt >= 0);
+  const tagStart = html.lastIndexOf("<img", imageAt);
+  const tagEnd = html.indexOf(">", imageAt);
+  const tag = html.slice(tagStart, tagEnd + 1);
+  const frameStart = html.lastIndexOf("<div", imageAt);
+
+  assert.match(tag, /alt="Tomato soup"/);
+  assert.match(tag, /object-cover/);
+  assert.match(html.slice(frameStart, tagEnd), /aspect-3\/2/);
+  assert.match(html.slice(frameStart, tagEnd), /overflow-hidden/);
+  assert.equal(html.includes("recipe-placeholder"), false);
+  assert.equal(html.includes("Crop"), false);
 });
 
 test("a recipe shows cuisine, servings, and cook time in an overview card", async () => {

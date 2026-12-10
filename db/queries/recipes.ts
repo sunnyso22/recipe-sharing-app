@@ -109,7 +109,10 @@ const clearRecipeChildren = async (
     .where(eq(instructionsTable.recipeId, recipeId));
 };
 
-const createRecipe = (userId: string, recipe: NewRecipe) => {
+const createRecipe = (
+  userId: string,
+  recipe: NewRecipe & { imagePath: string },
+) => {
   return db.transaction(async (tx) => {
     const [created] = await tx
       .insert(recipesTable)
@@ -117,6 +120,7 @@ const createRecipe = (userId: string, recipe: NewRecipe) => {
         userId,
         title: recipe.title,
         description: recipe.description,
+        imagePath: recipe.imagePath,
         ...cuisineServingsAndCookTime(recipe),
       })
       .returning({ id: recipesTable.id });

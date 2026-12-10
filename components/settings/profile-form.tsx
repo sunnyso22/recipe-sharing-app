@@ -5,7 +5,6 @@ import { useActionState } from "react";
 import { updateNameAction } from "@/app/settings/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import {
   initialSettingsFormState,
   type SettingsFormState,
