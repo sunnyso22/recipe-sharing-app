@@ -3,9 +3,10 @@
 import { redirect } from "next/navigation";
 
 import { setRecipeBookmark, setRecipeLike } from "@/db/queries/engagement";
-import { deleteRecipe } from "@/db/queries/recipes";
+import { deleteRecipe, getRecipeByParam } from "@/db/queries/recipes";
 import { getSignedInUser, requireSignedInUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
+import { discardRecipeImage } from "@/lib/recipes/image-store";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
 import { queueToast } from "@/lib/toast";
 
@@ -28,6 +29,26 @@ const deleteRecipeAction = async (
   const user = await getSignedInUser();
 
   if (!user) {
+    return { message: deleteFailure };
+  }
+
+  let imagePath = "";
+
+  try {
+    const recipe = await getRecipeByParam(String(recipeId));
+
+    if (!recipe || recipe.userId !== user.id) {
+      return { message: deleteFailure };
+    }
+
+    imagePath = recipe.imagePath;
+  } catch {
+    return { message: deleteFailure };
+  }
+
+  const removed = await discardRecipeImage(imagePath);
+
+  if (!removed) {
     return { message: deleteFailure };
   }
 

@@ -5,7 +5,6 @@ import { useActionState } from "react";
 import { updatePasswordAction } from "@/app/settings/actions";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -20,6 +19,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { passwordHint } from "@/lib/auth/form";
 import {
   initialSettingsFormState,

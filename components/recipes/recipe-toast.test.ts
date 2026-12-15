@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+import { chooseRecipeImageFile } from "@/lib/test/choose-recipe-image";
 import { installHappyDom } from "@/lib/test/install-happy-dom";
 
 const dom = installHappyDom();
@@ -27,6 +28,7 @@ const recipe = {
   cuisine: "Italian",
   servings: 4,
   cookTime: "30 mins",
+  imagePath: "11111111-1111-4111-8111-111111111111.jpg",
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedAt: new Date("2026-01-02T00:00:00Z"),
   ingredients: [{ id: 1, recipeId: 12, name: "Tomatoes", quantity: "4" }],
@@ -35,10 +37,87 @@ const recipe = {
   ],
 };
 
+const storageUrl = "https://storage.example.test";
+const storageSecret = "test-secret-key";
+process.env.SUPABASE_URL = storageUrl;
+process.env.SUPABASE_SECRET_KEY = storageSecret;
+
+const keptImages = new Map<string, { type: string; size: number }>();
+const uploadedPaths: string[] = [];
+const removeAttempts: string[] = [];
+const failRemovePaths = new Set<string>();
+let storageDeleteStatus = 200;
+
+const originalFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = String(input);
+
+  if (!url.startsWith(`${storageUrl}/storage/v1/object/recipe-images`)) {
+    return originalFetch(input, init);
+  }
+
+  const headers = new Headers(init?.headers);
+
+  if (
+    headers.get("Authorization") !== `Bearer ${storageSecret}` ||
+    headers.get("apikey") !== storageSecret
+  ) {
+    return new Response(null, { status: 401 });
+  }
+
+  if (init?.method === "POST") {
+    const path = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
+    const body = init.body;
+    keptImages.set(path, {
+      type: headers.get("Content-Type") ?? "",
+      size: body instanceof Blob ? body.size : 0,
+    });
+    uploadedPaths.push(path);
+    return new Response(null, { status: 200 });
+  }
+
+  if (init?.method === "DELETE") {
+    const payload = JSON.parse(String(init.body)) as { prefixes?: string[] };
+    const prefixes = payload.prefixes ?? [];
+    removeAttempts.push(...prefixes);
+
+    for (const path of prefixes) {
+      recipeSaveEvents.push(`remove:${path}`);
+    }
+    const failed = prefixes.some((path) => failRemovePaths.has(path));
+
+    if (
+      failed ||
+      (storageDeleteStatus !== 200 && storageDeleteStatus !== 404)
+    ) {
+      return new Response(null, {
+        status: storageDeleteStatus === 200 ? 500 : storageDeleteStatus,
+      });
+    }
+
+    if (storageDeleteStatus === 404) {
+      return new Response(null, { status: 404 });
+    }
+
+    for (const path of prefixes) {
+      keptImages.delete(path);
+    }
+
+    return new Response(null, { status: 200 });
+  }
+
+  return new Response(null, { status: 404 });
+};
+
 let redirectedTo = "";
 let createRecipeResult: number | "throw" = 12;
+let createdRecipe: { imagePath?: string } | null = null;
 let updateRecipeResult: number | "throw" | null = 12;
+let updatedImagePaths: (string | undefined)[] = [];
 let deleteRecipeResult: { id: number } | null | "throw" = { id: 12 };
+let deleteRecipeCalls = 0;
+let recipeVisible = true;
+const recipeSaveEvents: string[] = [];
 let signedIn = true;
 let bookmarked = false;
 let liked = false;
@@ -222,14 +301,22 @@ mock.module("@/lib/auth/auth", () => ({
 }));
 
 mock.module("@/db/queries/recipes", () => ({
-  createRecipe: async () => {
+  createRecipe: async (_userId: string, recipe: { imagePath?: string }) => {
+    createdRecipe = recipe;
+
     if (createRecipeResult === "throw") {
       throw new Error("database unavailable");
     }
 
     return createRecipeResult;
   },
-  updateRecipe: async () => {
+  updateRecipe: async (
+    _recipeId: number,
+    _actorId: string,
+    next: { imagePath?: string } = {},
+  ) => {
+    updatedImagePaths.push(next.imagePath);
+
     if (updateRecipeResult === "throw") {
       throw new Error("database unavailable");
     }
@@ -237,13 +324,17 @@ mock.module("@/db/queries/recipes", () => ({
     return updateRecipeResult;
   },
   deleteRecipe: async () => {
+    deleteRecipeCalls += 1;
+    recipeSaveEvents.push("delete-row");
+
     if (deleteRecipeResult === "throw") {
       throw new Error("database unavailable");
     }
 
     return deleteRecipeResult;
   },
-  getRecipeByParam: async () => recipe,
+  getRecipeByParam: async () => (recipeVisible ? recipe : null),
+  listRecipeImagePaths: async () => [],
   loadRecipeListPage: async () => ({ items: [], total: 0 }),
 }));
 
@@ -399,6 +490,14 @@ const fillRecipe = () => {
   setControlValue(control("instructions.0.description"), "Simmer until thick.");
 };
 
+const chooseRecipeImage = () => {
+  chooseRecipeImageFile(
+    new File([Uint8Array.from([0xff, 0xd8, 0xff])], "soup.jpg", {
+      type: "image/jpeg",
+    }),
+  );
+};
+
 const submitRecipe = async () => {
   const form = document.querySelector("form");
   assert.ok(form);
@@ -528,8 +627,18 @@ describe("recipe toasts", () => {
   beforeEach(async () => {
     redirectedTo = "";
     createRecipeResult = 12;
+    createdRecipe = null;
+    keptImages.clear();
+    uploadedPaths.length = 0;
+    removeAttempts.length = 0;
+    failRemovePaths.clear();
+    storageDeleteStatus = 200;
     updateRecipeResult = 12;
+    updatedImagePaths = [];
     deleteRecipeResult = { id: 12 };
+    deleteRecipeCalls = 0;
+    recipeVisible = true;
+    recipeSaveEvents.length = 0;
     signedIn = true;
     bookmarked = false;
     liked = false;
@@ -548,9 +657,13 @@ describe("recipe toasts", () => {
       searchParams: Promise.resolve({}),
     });
     fillRecipe();
+    chooseRecipeImage();
     await submitRecipe();
 
     assert.equal(redirectedTo, "/recipes/12");
+    assert.match(createdRecipe?.imagePath ?? "", /^[0-9a-f-]{36}\.jpg$/);
+    assert.equal(keptImages.get(createdRecipe?.imagePath ?? "")?.type, "image/jpeg");
+    assert.equal(keptImages.get(createdRecipe?.imagePath ?? "")?.size, 3);
 
     await renderPage(RecipePage, {
       params: Promise.resolve({ id: "12" }),
@@ -570,6 +683,7 @@ describe("recipe toasts", () => {
       searchParams: Promise.resolve({}),
     });
     fillRecipe();
+    chooseRecipeImage();
     await submitRecipe();
 
     const sentence = "Could not save this recipe. Try again.";
@@ -580,6 +694,89 @@ describe("recipe toasts", () => {
     const form = document.querySelector("form");
     assert.ok(form);
     assert.equal(form.textContent?.includes(sentence), false);
+    assert.equal(
+      (document.getElementById("title") as HTMLInputElement | null)?.value,
+      "Tomato soup",
+    );
+    const preview = document.querySelector(
+      '[aria-label="Upload a recipe image"] img',
+    );
+    assert.ok(preview instanceof HTMLElement);
+    assert.match(preview.getAttribute("src") ?? "", /^blob:/);
+    assert.match(createdRecipe?.imagePath ?? "", /^[0-9a-f-]{36}\.jpg$/);
+    assert.equal(uploadedPaths.includes(createdRecipe?.imagePath ?? ""), true);
+    assert.equal(keptImages.has(createdRecipe?.imagePath ?? ""), false);
+    assert.equal(redirectedTo, "");
+  });
+
+  test("a create without recipe image storage says the recipe could not be saved", async () => {
+    const previousUrl = process.env.SUPABASE_URL;
+    const previousKey = process.env.SUPABASE_SECRET_KEY;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SECRET_KEY;
+
+    try {
+      await renderPage(NewRecipePage, {
+        searchParams: Promise.resolve({}),
+      });
+      fillRecipe();
+      chooseRecipeImage();
+      await submitRecipe();
+
+      const sentence = "Could not save this recipe. Try again.";
+      const toasts = document.querySelectorAll("[data-sonner-toast]");
+      assert.equal(toasts.length, 1);
+      assert.equal(toasts[0]?.textContent?.includes(sentence), true);
+      const form = document.querySelector("form");
+      assert.ok(form);
+      assert.equal(form.textContent?.includes(sentence), false);
+      assert.equal(createdRecipe, null);
+      assert.deepEqual(uploadedPaths, []);
+      assert.equal(redirectedTo, "");
+      assert.ok(
+        document.querySelector('[aria-label="Upload a recipe image"] img'),
+      );
+    } finally {
+      process.env.SUPABASE_URL = previousUrl;
+      process.env.SUPABASE_SECRET_KEY = previousKey;
+    }
+  });
+
+  test("the server refuses a file that is not a JPEG, PNG, or WebP", async () => {
+    const { createRecipeAction } = await import("@/app/recipes/new/actions");
+    const result = await createRecipeAction(
+      { message: "" },
+      {
+        title: "Tomato soup",
+        description: "A weeknight pot.",
+        cuisine: "Italian",
+        servings: "4",
+        cookTime: "30 mins",
+        ingredients: [{ name: "Tomatoes", quantity: "4" }],
+        instructions: [{ description: "Simmer until thick." }],
+        image: new File([Uint8Array.from([1, 2, 3])], "anim.gif", {
+          type: "image/gif",
+        }),
+      },
+    );
+
+    assert.equal(result.message, "Could not save this recipe. Try again.");
+    assert.equal(createdRecipe, null);
+    assert.deepEqual(uploadedPaths, []);
+  });
+
+  test("an empty preview blocks save in the preview and is not a toast", async () => {
+    await renderPage(NewRecipePage, {
+      searchParams: Promise.resolve({}),
+    });
+    fillRecipe();
+    await submitRecipe();
+
+    const sentence = "Add a recipe image.";
+    const preview = document.querySelector('[aria-label="Upload a recipe image"]');
+    assert.ok(preview instanceof HTMLElement);
+    assert.equal(preview.textContent?.includes(sentence), true);
+    assert.equal(document.querySelectorAll("[data-sonner-toast]").length, 0);
     assert.equal(redirectedTo, "");
   });
 
@@ -667,6 +864,10 @@ describe("recipe toasts", () => {
     await confirmDelete();
 
     assert.equal(redirectedTo, "/cookbook");
+    assert.deepEqual(recipeSaveEvents, [
+      `remove:${recipe.imagePath}`,
+      "delete-row",
+    ]);
 
     await renderPage(CookbookPage, {
       searchParams: Promise.resolve({}),
@@ -708,15 +909,20 @@ describe("recipe toasts", () => {
     const zIndex = Number.parseInt(getComputedStyle(toaster).zIndex, 10);
     assert.ok(zIndex > 50);
     assert.equal(redirectedTo, "");
+    assert.deepEqual(recipeSaveEvents, [
+      `remove:${recipe.imagePath}`,
+      "delete-row",
+    ]);
+    assert.equal(document.body.textContent?.includes("Recipe deleted."), false);
   });
 
   test("a missing recipe toasts the same delete failure and keeps the dialog open", async () => {
-    deleteRecipeResult = null;
     await renderPage(RecipePage, {
       params: Promise.resolve({ id: "12" }),
       searchParams: Promise.resolve({}),
     });
     await openDeleteDialog();
+    recipeVisible = false;
     await confirmDelete();
 
     const sentence = "Could not delete this recipe. Try again.";
@@ -733,6 +939,8 @@ describe("recipe toasts", () => {
       true,
     );
     assert.equal(redirectedTo, "");
+    assert.equal(deleteRecipeCalls, 0);
+    assert.deepEqual(removeAttempts, []);
   });
 
   test("a signed-out delete toasts the same failure and keeps the dialog open", async () => {
@@ -757,6 +965,8 @@ describe("recipe toasts", () => {
       true,
     );
     assert.equal(redirectedTo, "");
+    assert.equal(deleteRecipeCalls, 0);
+    assert.deepEqual(removeAttempts, []);
   });
 
   test("a delete with a bad id toasts the same failure and keeps the dialog open", async () => {
@@ -777,6 +987,130 @@ describe("recipe toasts", () => {
       true,
     );
     assert.equal(redirectedTo, "");
+    assert.equal(deleteRecipeCalls, 0);
+    assert.deepEqual(removeAttempts, []);
+  });
+
+  test("a recipe image that is already gone can still be deleted", async () => {
+    storageDeleteStatus = 404;
+    await renderPage(RecipePage, {
+      params: Promise.resolve({ id: "12" }),
+      searchParams: Promise.resolve({}),
+    });
+    await openDeleteDialog();
+    await confirmDelete();
+
+    assert.equal(redirectedTo, "/cookbook");
+    assert.deepEqual(recipeSaveEvents, [
+      `remove:${recipe.imagePath}`,
+      "delete-row",
+    ]);
+
+    await renderPage(CookbookPage, {
+      searchParams: Promise.resolve({}),
+    });
+    await flushToaster();
+    assert.equal(
+      document.querySelector("[data-sonner-toast]")?.textContent?.includes("Recipe deleted."),
+      true,
+    );
+  });
+
+  test("a recipe image that cannot be removed leaves the recipe in place", async () => {
+    storageDeleteStatus = 500;
+    keptImages.set(recipe.imagePath, { type: "image/jpeg", size: 4 });
+    await renderPage(RecipePage, {
+      params: Promise.resolve({ id: "12" }),
+      searchParams: Promise.resolve({}),
+    });
+    await openDeleteDialog();
+    await confirmDelete();
+
+    const sentence = "Could not delete this recipe. Try again.";
+    const dialog = document.querySelector("[data-slot='alert-dialog-content']");
+    assert.ok(dialog);
+    assert.match(dialog.textContent ?? "", /Delete this recipe\?/);
+    assert.equal(dialog.textContent?.includes(sentence), false);
+    assert.equal(
+      document.querySelector("[data-sonner-toast]")?.textContent?.includes(sentence),
+      true,
+    );
+    assert.equal(document.body.textContent?.includes("Recipe deleted."), false);
+    assert.equal(redirectedTo, "");
+    assert.equal(deleteRecipeCalls, 0);
+    assert.deepEqual(removeAttempts, [recipe.imagePath]);
+    assert.equal(keptImages.has(recipe.imagePath), true);
+  });
+
+  test("a saved replacement that cannot delete the previous file is not saved as updated", async () => {
+    failRemovePaths.add(recipe.imagePath);
+    await renderPage(EditRecipePage, {
+      params: Promise.resolve({ id: "12" }),
+      searchParams: Promise.resolve({}),
+    });
+    chooseRecipeImage();
+    await submitRecipe();
+
+    const sentence = "This recipe could not be updated.";
+    assert.equal(
+      document.querySelector("[data-sonner-toast]")?.textContent?.includes(sentence),
+      true,
+    );
+    assert.equal(document.body.textContent?.includes("Recipe updated."), false);
+    assert.equal(redirectedTo, "");
+    assert.equal(updatedImagePaths.length, 2);
+    assert.match(updatedImagePaths[0] ?? "", /^[0-9a-f-]{36}\.jpg$/);
+    assert.equal(updatedImagePaths[1], recipe.imagePath);
+    assert.equal(keptImages.has(updatedImagePaths[0] ?? ""), false);
+    assert.deepEqual(removeAttempts, [recipe.imagePath, updatedImagePaths[0]]);
+  });
+
+  test("a saved replacement whose previous file is already gone still updates the recipe", async () => {
+    storageDeleteStatus = 404;
+    await renderPage(EditRecipePage, {
+      params: Promise.resolve({ id: "12" }),
+      searchParams: Promise.resolve({}),
+    });
+    chooseRecipeImage();
+    await submitRecipe();
+
+    assert.equal(redirectedTo, "/recipes/12");
+    assert.equal(updatedImagePaths.length, 1);
+    assert.match(updatedImagePaths[0] ?? "", /^[0-9a-f-]{36}\.jpg$/);
+    assert.equal(keptImages.has(updatedImagePaths[0] ?? ""), true);
+    assert.deepEqual(removeAttempts, [recipe.imagePath]);
+
+    await renderPage(RecipePage, {
+      params: Promise.resolve({ id: "12" }),
+      searchParams: Promise.resolve({}),
+    });
+    await flushToaster();
+    assert.equal(
+      document.querySelector("[data-sonner-toast]")?.textContent?.includes("Recipe updated."),
+      true,
+    );
+  });
+
+  test("a failed create still says the recipe could not be saved when the new file cannot be removed", async () => {
+    createRecipeResult = "throw";
+    storageDeleteStatus = 500;
+    await renderPage(NewRecipePage, {
+      searchParams: Promise.resolve({}),
+    });
+    fillRecipe();
+    chooseRecipeImage();
+    await submitRecipe();
+
+    const sentence = "Could not save this recipe. Try again.";
+    assert.equal(
+      document.querySelector("[data-sonner-toast]")?.textContent?.includes(sentence),
+      true,
+    );
+    assert.equal(document.body.textContent?.includes("Recipe created."), false);
+    assert.equal(redirectedTo, "");
+    assert.match(createdRecipe?.imagePath ?? "", /^[0-9a-f-]{36}\.jpg$/);
+    assert.equal(keptImages.has(createdRecipe?.imagePath ?? ""), true);
+    assert.deepEqual(removeAttempts, [createdRecipe?.imagePath]);
   });
 
   test("bookmarking a recipe toasts Recipe bookmarked.", async () => {
@@ -994,6 +1328,7 @@ describe("recipe toasts", () => {
       searchParams: Promise.resolve({}),
     });
     fillRecipe();
+    chooseRecipeImage();
     await submitRecipe();
 
     const close = document.querySelector("[data-close-button]");
@@ -1036,6 +1371,7 @@ describe("recipe toasts", () => {
         searchParams: Promise.resolve({}),
       });
       fillRecipe();
+      chooseRecipeImage();
       await submitRecipe();
 
       const sentence = "Could not save this recipe. Try again.";

@@ -2,7 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, startTransition, useActionState } from "react";
+import {
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   type Control,
   Controller,
@@ -14,8 +21,8 @@ import {
 
 import { createRecipeAction } from "@/app/recipes/new/actions";
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
+import { RecipeImage } from "@/components/recipes/recipe-image";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
@@ -26,6 +33,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
   COOK_TIME_LIMIT,
@@ -36,8 +44,13 @@ import {
   INSTRUCTION_LIMIT,
   recipeFormSchema,
   type RecipeFormState,
+  type RecipeFormSubmission,
   type RecipeFormValues,
 } from "@/lib/recipes/form";
+import {
+  recipeImageRejection,
+  recipeImageTypes,
+} from "@/lib/recipes/image";
 import { toastActionMessage } from "@/lib/toast-action";
 import { cn } from "@/lib/utils";
 
@@ -90,16 +103,21 @@ const RecipeForm = ({
   action = createRecipeAction,
   defaultValues = emptyRecipe,
   submitLabel = "Save recipe",
+  savedRecipeImage,
 }: {
   action?: (
     state: RecipeFormState,
-    values: RecipeFormValues,
+    values: RecipeFormSubmission,
   ) => Promise<RecipeFormState>;
   defaultValues?: RecipeFormValues;
   submitLabel?: string;
+  savedRecipeImage?: {
+    src: string;
+    alt: string;
+  };
 }) => {
   const [, submitRecipe, pending] = useActionState(
-    (state: RecipeFormState, values: RecipeFormValues) =>
+    (state: RecipeFormState, values: RecipeFormSubmission) =>
       toastActionMessage(action(state, values)),
     {
       message: "",
@@ -120,23 +138,104 @@ const RecipeForm = ({
   const listMessage =
     listErrorMessage(form.formState.errors.ingredients) ||
     listErrorMessage(form.formState.errors.instructions);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const previewUrlRef = useRef("");
+  const [recipeImage, setRecipeImage] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewMessage, setPreviewMessage] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    };
+  }, []);
+
+  const showRecipeImage = (file: File) => {
+    const rejection = recipeImageRejection(file);
+
+    if (rejection) {
+      setPreviewMessage(rejection);
+      return;
+    }
+
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+
+    const nextUrl = URL.createObjectURL(file);
+    previewUrlRef.current = nextUrl;
+    setRecipeImage(file);
+    setPreviewUrl(nextUrl);
+    setPreviewMessage("");
+  };
 
   return (
     <form
       noValidate
       className="flex flex-col gap-8"
-      onSubmit={form.handleSubmit((values) => {
-        startTransition(() => {
-          submitRecipe(values);
-        });
-      })}
+      onSubmit={(event) => {
+        const imageMissing = !savedRecipeImage && !recipeImage;
+
+        if (imageMissing) {
+          setPreviewMessage("Add a recipe image.");
+        }
+
+        void form.handleSubmit((values) => {
+          if (imageMissing) {
+            return;
+          }
+
+          startTransition(() => {
+            submitRecipe({ ...values, image: recipeImage });
+          });
+        })(event);
+      }}
     >
       <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-        <Card className="p-0">
-          <div className="flex aspect-3/2 h-full flex-col items-center justify-center gap-3 bg-muted px-6 text-center text-muted-foreground">
-            <ImagePlus className="size-8" aria-hidden />
-            <p>Image upload coming soon</p>
-          </div>
+        <Card className="overflow-hidden p-0">
+          <button
+            type="button"
+            aria-label="Upload a recipe image"
+            className="relative flex aspect-3/2 h-full w-full flex-col items-center justify-center gap-3 overflow-hidden bg-muted px-6 text-center text-muted-foreground"
+            onClick={() => {
+              fileInput.current?.click();
+            }}
+          >
+            {previewUrl || savedRecipeImage ? (
+              <RecipeImage
+                src={previewUrl || savedRecipeImage?.src || ""}
+                alt={previewUrl ? "" : (savedRecipeImage?.alt ?? "")}
+                className="absolute inset-0"
+              />
+            ) : (
+              <>
+                <ImagePlus className="size-8" aria-hidden />
+                <p>Upload a recipe image</p>
+              </>
+            )}
+            {previewMessage ? (
+              <p className="relative z-10 max-w-sm text-sm text-destructive">
+                {previewMessage}
+              </p>
+            ) : null}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={Object.keys(recipeImageTypes).join(",")}
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+
+              if (file) {
+                showRecipeImage(file);
+              }
+            }}
+          />
         </Card>
         <Card>
           <CardContent className="flex min-h-0 flex-1 flex-col">

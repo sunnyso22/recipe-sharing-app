@@ -83,6 +83,10 @@ const recipeFormSchema = z.object({
 
 type RecipeFormValues = z.infer<typeof recipeFormSchema>;
 
+type RecipeFormSubmission = RecipeFormValues & {
+  image?: File | null;
+};
+
 type RecipeFormState = {
   message: string;
 };
@@ -103,4 +107,4 @@ export {
   recipeFormError,
   recipeFormSchema,
 };
-export type { RecipeFormState, RecipeFormValues };
+export type { RecipeFormState, RecipeFormSubmission, RecipeFormValues };

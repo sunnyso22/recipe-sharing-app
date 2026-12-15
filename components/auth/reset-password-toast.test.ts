@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { installHappyDom } from "@/lib/test/install-happy-dom";
+import { materializeServer } from "@/lib/test/materialize-server";
 
 const dom = installHappyDom();
 const globalRecord = globalThis as Record<string, unknown>;
@@ -89,6 +90,20 @@ mock.module("next/headers", () => ({
     },
   }),
   headers: async () => new Headers(),
+}));
+
+mock.module("@/db", () => ({
+  db: {},
+}));
+
+mock.module("@/app/recipes/[id]/actions", () => ({
+  deleteRecipeAction: async () => ({ message: "" }),
+  setRecipeBookmarkAction: async () => ({ message: "" }),
+  setRecipeLikeAction: async () => ({ message: "" }),
+}));
+
+mock.module("@/db/queries/recipes", () => ({
+  loadRecipeListPage: async () => ({ items: [], total: 0 }),
 }));
 
 mock.module("@/lib/auth/auth", () => ({
@@ -242,9 +257,8 @@ describe("reset password toast", () => {
 
     await unmountPage();
     const account = await HeaderAccount();
-    await renderNode(
-      createElement(Fragment, null, createElement(Home), account),
-    );
+    const home = await materializeServer(createElement(Home));
+    await renderNode(createElement(Fragment, null, home, account));
     await act(async () => {
       await new Promise((resolve) => {
         setTimeout(resolve, 0);

@@ -122,6 +122,7 @@ export const recipesTable = pgTable(
     cuisine: text("cuisine").notNull(),
     servings: integer("servings").notNull(),
     cookTime: text("cook_time").notNull(),
+    imagePath: text("image_path").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
       .notNull()
@@ -153,6 +154,10 @@ export const recipesTable = pgTable(
     check(
       "recipes_cook_time_length",
       maxCharacters(table.cookTime, COOK_TIME_LIMIT),
+    ),
+    check(
+      "recipes_image_path_not_blank",
+      sql`char_length(btrim(${table.imagePath})) > 0`,
     ),
   ],
 );

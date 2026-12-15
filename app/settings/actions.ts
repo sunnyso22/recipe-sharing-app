@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { listRecipeImagePaths } from "@/db/queries/recipes";
 import { auth } from "@/lib/auth/auth";
 import { requireSignedInUser } from "@/lib/auth/session";
 import { readFormString } from "@/lib/forms";
+import { removeRecipeImage } from "@/lib/recipes/image-store";
 import {
   passwordFormSchema,
   profileFormSchema,
@@ -91,12 +93,14 @@ const deleteAccountAction = async (
   _state: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> => {
-  await requireSignedInUser("/settings");
+  const user = await requireSignedInUser("/settings");
   const password = readFormString(formData, "password");
 
   if (password.length === 0) {
     return settingsState("error", "Enter your password.");
   }
+
+  const imagePaths = await listRecipeImagePaths(user.id);
 
   try {
     await auth.api.deleteUser({
@@ -105,6 +109,14 @@ const deleteAccountAction = async (
     });
   } catch {
     return settingsState("error", "Password is incorrect.");
+  }
+
+  for (const path of imagePaths) {
+    try {
+      await removeRecipeImage(path);
+    } catch {
+      // The account is already gone. Keep going so every file is attempted.
+    }
   }
 
   await queueToast("Account deleted.");

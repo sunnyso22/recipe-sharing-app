@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { installHappyDom } from "@/lib/test/install-happy-dom";
+import { materializeServer } from "@/lib/test/materialize-server";
 
 const dom = installHappyDom("http://localhost/settings");
 const globalRecord = globalThis as Record<string, unknown>;
@@ -18,6 +19,12 @@ let rejectDisplayName = false;
 let rejectDelete = false;
 let liveSession = "old";
 let settingsHref = "/settings";
+const firstAccountImage = "11111111-1111-4111-8111-111111111111.jpg";
+const secondAccountImage = "22222222-2222-4222-8222-222222222222.png";
+let accountImagePaths: string[] = [];
+let accountImageRemoval: "ok" | "throw" = "ok";
+const accountEvents: string[] = [];
+const removedAccountImages: string[] = [];
 
 const queuedCookies: { name: string; value: string }[] = [];
 
@@ -96,6 +103,41 @@ mock.module("next/headers", () => ({
   headers: async () => new Headers({ cookie: "session=old" }),
 }));
 
+mock.module("@/db", () => ({
+  db: {},
+}));
+
+mock.module("@/app/recipes/[id]/actions", () => ({
+  deleteRecipeAction: async () => ({ message: "" }),
+  setRecipeBookmarkAction: async () => ({ message: "" }),
+  setRecipeLikeAction: async () => ({ message: "" }),
+}));
+
+mock.module("@/db/queries/recipes", () => ({
+  listRecipeImagePaths: async () => {
+    accountEvents.push("list");
+    return accountImagePaths;
+  },
+  loadRecipeListPage: async () => ({ items: [], total: 0 }),
+}));
+
+mock.module("@/lib/recipes/image-store", () => ({
+  readRecipeImage: async () => {
+    throw new Error("Recipe image was not found.");
+  },
+  removeRecipeImage: async (path: string) => {
+    accountEvents.push(`remove:${path}`);
+    removedAccountImages.push(path);
+
+    if (accountImageRemoval === "throw") {
+      throw new Error("Recipe image could not be removed.");
+    }
+  },
+  saveRecipeImage: async () => {
+    throw new Error("Recipe image upload failed.");
+  },
+}));
+
 mock.module("@/lib/auth/auth", () => ({
   auth: {
     api: {
@@ -130,6 +172,8 @@ mock.module("@/lib/auth/auth", () => ({
         return {};
       },
       deleteUser: async () => {
+        accountEvents.push("deleteUser");
+
         if (rejectDelete) {
           throw new Error("rejected");
         }
@@ -208,7 +252,7 @@ const renderSettingsKeepingToaster = async () => {
 };
 
 const renderHome = async () => {
-  await renderNode(createElement(Home));
+  await renderNode(await materializeServer(createElement(Home)));
   await act(async () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
@@ -336,6 +380,10 @@ describe("settings toasts", () => {
     rejectDelete = false;
     liveSession = "old";
     settingsHref = "/settings";
+    accountImagePaths = [firstAccountImage, secondAccountImage];
+    accountImageRemoval = "ok";
+    accountEvents.length = 0;
+    removedAccountImages.length = 0;
 
     await unmountPage();
     toast.dismiss();
@@ -667,6 +715,12 @@ describe("settings toasts", () => {
     }
 
     assert.equal(opened, "/");
+    assert.deepEqual(accountEvents, [
+      "list",
+      "deleteUser",
+      `remove:${firstAccountImage}`,
+      `remove:${secondAccountImage}`,
+    ]);
     assert.equal(document.body.textContent?.includes("Account deleted."), false);
 
     await unmountPage();
@@ -766,5 +820,56 @@ describe("settings toasts", () => {
       "Password is incorrect.",
     );
     assert.equal(document.querySelectorAll("[data-sonner-toast]").length, 0);
+    assert.deepEqual(accountEvents, ["list", "deleteUser"]);
+    assert.deepEqual(removedAccountImages, []);
+  });
+
+  test("a storage failure while deleting an account still opens home with Account deleted.", async () => {
+    accountImageRemoval = "throw";
+    await renderSettings();
+    await openTab("Account");
+
+    const trigger = document.querySelector("[data-slot='alert-dialog-trigger']");
+    assert.ok(trigger instanceof HTMLElement);
+
+    await act(async () => {
+      trigger.click();
+    });
+
+    setFieldValue("delete-account-password", "longpass");
+
+    const dialog = document.querySelector("[data-slot='alert-dialog-content']");
+    assert.ok(dialog);
+    const form = dialog.querySelector("form");
+    assert.ok(form);
+    const button = dialog.querySelector("[data-slot='alert-dialog-action']");
+    assert.ok(button instanceof HTMLButtonElement);
+
+    let opened = "";
+
+    try {
+      await act(async () => {
+        form.requestSubmit(button);
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!message.startsWith("NEXT_REDIRECT:")) {
+        throw error;
+      }
+      opened = message.slice("NEXT_REDIRECT:".length);
+    }
+
+    assert.equal(opened, "/");
+    assert.deepEqual(removedAccountImages, [firstAccountImage, secondAccountImage]);
+    assert.equal(document.body.textContent?.includes("Password is incorrect."), false);
+    assert.equal(document.body.textContent?.includes("Account deleted."), false);
+
+    await unmountPage();
+    await renderHome();
+
+    const toasts = document.querySelectorAll("[data-sonner-toast]");
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0]?.textContent?.includes("Account deleted."), true);
+    assert.equal(document.body.textContent?.includes("Password is incorrect."), false);
   });
 });
