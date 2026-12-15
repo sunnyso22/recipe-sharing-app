@@ -105,7 +105,7 @@ test("a recipe page addresses the saved recipe image by its stored path", async 
 
   assert.ok(
     html.includes(
-      'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
     ),
   );
 });
@@ -118,7 +118,7 @@ test("an unchanged recipe image keeps the same address on the recipe page", asyn
 
   assert.ok(
     html.includes(
-      'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
     ),
   );
   assert.match(html, /Evening soup/);
@@ -131,12 +131,12 @@ test("a recipe page uses a different address after the stored recipe image chang
 
   assert.ok(
     html.includes(
-      'src="/recipes/7/image?v=22222222-2222-4222-8222-222222222222.jpg"',
+      'src="/recipes/7/image?path=22222222-2222-4222-8222-222222222222.jpg"',
     ),
   );
   assert.equal(
     html.includes(
-      'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
     ),
     false,
   );
@@ -145,7 +145,7 @@ test("a recipe page uses a different address after the stored recipe image chang
 test("a recipe page shows the saved recipe image cropped to the 3:2 frame", async () => {
   const html = await recipeHtml();
   const imageAt = html.indexOf(
-    'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+    'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
   );
   assert.ok(imageAt >= 0);
   const tagStart = html.lastIndexOf("<img", imageAt);

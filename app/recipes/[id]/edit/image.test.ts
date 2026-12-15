@@ -340,7 +340,7 @@ describe("recipe image on edit", () => {
     await renderEditForm();
     assert.equal(
       previewImage().getAttribute("src"),
-      "/recipes/12/image?v=11111111-1111-4111-8111-111111111111.jpg",
+      "/recipes/12/image?path=11111111-1111-4111-8111-111111111111.jpg",
     );
     assert.equal(previewImage().getAttribute("alt"), "Tomato soup");
 

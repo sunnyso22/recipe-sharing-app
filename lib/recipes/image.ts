@@ -7,7 +7,7 @@ const recipeImageTypes = {
 const RECIPE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 const recipeImageAddress = (id: number, imagePath: string) => {
-  return `/recipes/${id}/image?v=${encodeURIComponent(imagePath)}`;
+  return `/recipes/${id}/image?path=${encodeURIComponent(imagePath)}`;
 };
 
 const recipeImageExtension = (type: string) => {

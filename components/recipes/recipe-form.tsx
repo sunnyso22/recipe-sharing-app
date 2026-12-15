@@ -143,6 +143,7 @@ const RecipeForm = ({
   const [recipeImage, setRecipeImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewMessage, setPreviewMessage] = useState("");
+  const [missingImageBlocksSave, setMissingImageBlocksSave] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -154,6 +155,8 @@ const RecipeForm = ({
 
   const showRecipeImage = (file: File) => {
     const rejection = recipeImageRejection(file);
+
+    setMissingImageBlocksSave(false);
 
     if (rejection) {
       setPreviewMessage(rejection);
@@ -180,6 +183,7 @@ const RecipeForm = ({
 
         if (imageMissing) {
           setPreviewMessage("Add a recipe image.");
+          setMissingImageBlocksSave(true);
         }
 
         void form.handleSubmit((values) => {
@@ -195,7 +199,7 @@ const RecipeForm = ({
     >
       <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <Card
-          aria-invalid={previewMessage === "Add a recipe image."}
+          aria-invalid={missingImageBlocksSave}
           className="overflow-hidden p-0 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
         >
           <button
