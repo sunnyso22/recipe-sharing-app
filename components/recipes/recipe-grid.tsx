@@ -94,6 +94,7 @@ const RecipeGrid = async ({
             <RecipeCard
               id={recipe.id}
               title={recipe.title}
+              imagePath={recipe.imagePath}
               likeCount={engagement?.likeCount ?? 0}
               liked={engagement?.liked ?? false}
               bookmarked={engagement?.bookmarked ?? false}

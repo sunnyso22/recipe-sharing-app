@@ -20,6 +20,7 @@ import { getRecipeByParam, type RecipeDetails } from "@/db/queries/recipes";
 import { returnPathFor } from "@/lib/auth/policy";
 import { getSignedInUser } from "@/lib/auth/session";
 import { initialsFromName } from "@/lib/names";
+import { recipeImageAddress } from "@/lib/recipes/image";
 
 const RecipeEngagementLoader = async ({
   recipeId,
@@ -63,7 +64,7 @@ const RecipeDetail = async ({
       <div className="grid items-stretch gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <Card className="overflow-hidden p-0">
           <RecipeImage
-            src={`/recipes/${recipe.id}/image`}
+            src={recipeImageAddress(recipe.id, recipe.imagePath)}
             alt={recipe.title}
           />
         </Card>

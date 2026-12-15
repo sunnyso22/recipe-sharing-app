@@ -94,12 +94,59 @@ beforeEach(() => {
   recipe.cuisine = "Italian";
   recipe.servings = 4;
   recipe.cookTime = "30 mins";
+  recipe.imagePath = "11111111-1111-4111-8111-111111111111.jpg";
+  recipe.updatedAt = new Date("2026-01-02T00:00:00Z");
+  recipe.title = "Tomato soup";
   recipe.ingredients = [{ id: 1, recipeId: 7, name: "Tomatoes", quantity: "4" }];
+});
+
+test("a recipe page addresses the saved recipe image by its stored path", async () => {
+  const html = await recipeHtml();
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+  );
+});
+
+test("an unchanged recipe image keeps the same address on the recipe page", async () => {
+  recipe.title = "Evening soup";
+  recipe.updatedAt = new Date("2026-06-01T00:00:00Z");
+
+  const html = await recipeHtml();
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+  );
+  assert.match(html, /Evening soup/);
+});
+
+test("a recipe page uses a different address after the stored recipe image changes", async () => {
+  recipe.imagePath = "22222222-2222-4222-8222-222222222222.jpg";
+
+  const html = await recipeHtml();
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?v=22222222-2222-4222-8222-222222222222.jpg"',
+    ),
+  );
+  assert.equal(
+    html.includes(
+      'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+    false,
+  );
 });
 
 test("a recipe page shows the saved recipe image cropped to the 3:2 frame", async () => {
   const html = await recipeHtml();
-  const imageAt = html.indexOf('src="/recipes/7/image"');
+  const imageAt = html.indexOf(
+    'src="/recipes/7/image?v=11111111-1111-4111-8111-111111111111.jpg"',
+  );
   assert.ok(imageAt >= 0);
   const tagStart = html.lastIndexOf("<img", imageAt);
   const tagEnd = html.indexOf(">", imageAt);
