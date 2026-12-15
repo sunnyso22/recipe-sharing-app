@@ -1,89 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cookery
 
-## Getting Started
+Cookery is a recipe-sharing website. People sign up, confirm their email, sign in, and share recipes they own. The live site is [cookery.sunnyso22.dev](https://cookery.sunnyso22.dev).
 
-First, run the development server:
+A saved recipe has one recipe image, a cuisine, servings, cook time, ingredients, and instructions. Signed-in users keep the recipes they created in their cookbook, and can bookmark recipes.
+
+## Stack
+
+- Next.js and React, written in TypeScript
+- bun
+- Postgres on Supabase, accessed with Drizzle
+- better-auth for sessions
+- Resend for confirmation and reset messages
+- Supabase Storage for the recipe image, in the private `recipe-images` bucket
+- Deployed on Vercel
+
+## Local development
+
+Install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+bun install
+```
+
+Create `.env.local` in the project root. It is gitignored. Put these server-only variables in it:
+
+```bash
+DATABASE_URL=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000
+RESEND_API_KEY=
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
+```
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection used by the app and by Drizzle |
+| `BETTER_AUTH_SECRET` | Signs sessions |
+| `BETTER_AUTH_URL` | Auth base URL |
+| `RESEND_API_KEY` | Sends confirmation and password-reset messages |
+| `SUPABASE_URL` | Supabase project URL, used by the server for recipe images |
+| `SUPABASE_SECRET_KEY` | Supabase secret key, used by the server for the private `recipe-images` bucket |
+
+Do not prefix these names with `NEXT_PUBLIC_`. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are not read by the app. The public key cannot read the private bucket.
+
+`PASSWORD_RECOVERY_COOKIE_SECRET` is not used. Password reset checks the token in the database.
+
+Start the development server:
+
+```bash
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Password recovery cookie
-
-A password reset keeps a short-lived `password-recovery` cookie so the reset page can tell that session from an ordinary sign-in. The cookie is signed with HMAC-SHA256. The key is the server-only variable `PASSWORD_RECOVERY_COOKIE_SECRET`.
-
-It is not `DATABASE_URL`, and the name must not start with `NEXT_PUBLIC_`. If the variable is missing or invalid, reset links fail closed and the reset page asks for a new link. Sign-in, signup confirmation, and other sessions keep working.
-
-Set the variable before you deploy. Use a different value for local development, Vercel Preview, and Vercel Production.
-
-### Generate a value
-
-On your own computer, in a terminal:
+Schema changes are committed Drizzle migrations in `drizzle/`. Apply them with:
 
 ```bash
-openssl rand -base64 32
+bunx drizzle-kit migrate
 ```
 
-That prints one line: 32 random bytes (256 bits), encoded as base64. Copy that line into the variable. Do not commit it, paste it into chat, or reuse `DATABASE_URL`.
-
-The app accepts the value only when all of these hold:
-
-- After trimming spaces and line breaks at the ends, it is 43 to 256 characters.
-- It has no spaces or line breaks in the middle.
-- It is not a URL, and it is not the same string as `DATABASE_URL`.
-- It is not a repeated block or another low-diversity string.
-
-`openssl rand -base64 32` meets that bar. A passphrase or a copy of the database URL does not. There is no fallback to `DATABASE_URL`.
-
-Base64 from that command does not contain `$`. In `.env.local`, Next.js expands `$` as another variable, so do not invent a value that contains `$`.
-
-### Local development
-
-`.env.local` is gitignored. Add the name and paste the generated line after `=`, with no quotes and no space around it:
+`drizzle.config.ts` loads `DATABASE_URL` from `.env`. If that variable is only in `.env.local`, use:
 
 ```bash
-PASSWORD_RECOVERY_COOKIE_SECRET=
+bun --env-file=.env.local x drizzle-kit migrate
 ```
 
-Restart `next dev` after saving. Local development reads `.env.local`. Tests do not.
+Do not use `drizzle-kit push`.
 
-### Vercel, before you deploy
+Local development, Vercel Preview, and production share the same production database. Apply a migration only after the related change is merged, in the same window as the production deploy. Do not apply it beforehand, and do not apply it from Preview.
 
-1. Open the project in Vercel → Settings → Environment Variables.
-2. Add `PASSWORD_RECOVERY_COOKIE_SECRET`.
-3. Enable it for Production and for Preview. Use a separate generated value for each.
-4. Leave the name without a `NEXT_PUBLIC_` prefix. Mark it Sensitive if you want the dashboard to hide it after saving.
-5. Save, then deploy this change. A deployment created before the variable existed will not pick it up until you deploy again.
+## Checks
 
-### Rotating the secret
+```bash
+bun test
+bun run lint
+bun run build
+```
 
-Generate a new value, replace the variable in that environment, and deploy again. Recovery cookies that were already issued stop verifying. Someone who is halfway through a reset has to request a new link and open that link. The cookie lasts at most one hour.
+## Deploy
 
-Ordinary sign-in sessions stay as they are. Signup confirmation is unchanged. Rotating `DATABASE_URL` does not clear these cookies, and rotating this secret does not change the database password.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Production is on Vercel at [cookery.sunnyso22.dev](https://cookery.sunnyso22.dev). Set the same environment variables for Production and Preview. `VERCEL_ENV`, `VERCEL_URL`, and `NODE_ENV` are set by Vercel or Next.js.
