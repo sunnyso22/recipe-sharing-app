@@ -338,7 +338,10 @@ describe("recipe image on edit", () => {
 
   test("a replacement is stored only when the edit is saved, and the previous file is deleted", async () => {
     await renderEditForm();
-    assert.equal(previewImage().getAttribute("src"), "/recipes/12/image");
+    assert.equal(
+      previewImage().getAttribute("src"),
+      "/recipes/12/image?path=11111111-1111-4111-8111-111111111111.jpg",
+    );
     assert.equal(previewImage().getAttribute("alt"), "Tomato soup");
 
     setControlValue(control("title"), "Evening soup");

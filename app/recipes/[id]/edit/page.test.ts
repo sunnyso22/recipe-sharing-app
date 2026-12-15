@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { mock, test } from "bun:test";
+import { beforeEach, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const recipe = {
@@ -48,6 +48,12 @@ mock.module("@/app/recipes/new/actions", () => ({
 
 const { EditRecipeForm } = await import("@/app/recipes/[id]/edit/page");
 
+beforeEach(() => {
+  recipe.title = "Tomato soup";
+  recipe.imagePath = "11111111-1111-4111-8111-111111111111.jpg";
+  recipe.updatedAt = new Date("2026-01-02T00:00:00Z");
+});
+
 const inputValue = (html: string, id: string) => {
   const input = html.match(new RegExp(`<input\\b(?=[^>]*\\bid="${id}")[^>]*>`));
   assert.ok(input, id);
@@ -55,6 +61,60 @@ const inputValue = (html: string, id: string) => {
   assert.ok(value, id);
   return value[1];
 };
+
+test("editing a recipe uses a different address after the stored recipe image changes", async () => {
+  recipe.imagePath = "22222222-2222-4222-8222-222222222222.jpg";
+
+  const form = await EditRecipeForm({
+    params: Promise.resolve({ id: "7" }),
+    searchParams: Promise.resolve({}),
+  });
+  const html = renderToStaticMarkup(form);
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?path=22222222-2222-4222-8222-222222222222.jpg"',
+    ),
+  );
+  assert.equal(
+    html.includes(
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+    false,
+  );
+});
+
+test("an unchanged recipe image keeps the same address on the edit preview", async () => {
+  recipe.title = "Evening soup";
+  recipe.updatedAt = new Date("2026-06-01T00:00:00Z");
+
+  const form = await EditRecipeForm({
+    params: Promise.resolve({ id: "7" }),
+    searchParams: Promise.resolve({}),
+  });
+  const html = renderToStaticMarkup(form);
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+  );
+  assert.equal(inputValue(html, "title"), "Evening soup");
+});
+
+test("editing a recipe addresses the saved recipe image by its stored path", async () => {
+  const form = await EditRecipeForm({
+    params: Promise.resolve({ id: "7" }),
+    searchParams: Promise.resolve({}),
+  });
+  const html = renderToStaticMarkup(form);
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+  );
+});
 
 test("editing a recipe shows its saved cuisine, servings, cook time, and recipe image", async () => {
   const form = await EditRecipeForm({
@@ -67,7 +127,9 @@ test("editing a recipe shows its saved cuisine, servings, cook time, and recipe 
   assert.equal(inputValue(html, "servings"), "4");
   assert.equal(inputValue(html, "cookTime"), "30 mins");
 
-  const imageAt = html.indexOf('src="/recipes/7/image"');
+  const imageAt = html.indexOf(
+    'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+  );
   assert.ok(imageAt >= 0);
   const tagStart = html.lastIndexOf("<img", imageAt);
   const tagEnd = html.indexOf(">", imageAt);

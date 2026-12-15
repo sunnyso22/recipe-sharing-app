@@ -3,10 +3,12 @@ import Link from "next/link";
 import { RecipeEngagement } from "@/components/recipes/recipe-engagement";
 import { RecipeImage } from "@/components/recipes/recipe-image";
 import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
+import { recipeImageAddress } from "@/lib/recipes/image";
 
 type RecipeCardProps = {
   id: number;
   title: string;
+  imagePath: string;
   likeCount: number;
   liked: boolean;
   bookmarked: boolean;
@@ -16,6 +18,7 @@ type RecipeCardProps = {
 const RecipeCard = ({
   id,
   title,
+  imagePath,
   likeCount,
   liked,
   bookmarked,
@@ -24,7 +27,7 @@ const RecipeCard = ({
   return (
     <Card className="relative h-full pt-0 transition-shadow hover:shadow-lg">
       <RecipeImage
-        src={`/recipes/${id}/image`}
+        src={recipeImageAddress(id, imagePath)}
         alt={title}
         loading={eager ? "eager" : "lazy"}
       />

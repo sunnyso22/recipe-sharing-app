@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 
-import { mock, test } from "bun:test";
+import { beforeEach, mock, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { materializeServer } from "@/lib/test/materialize-server";
 
-let homeListSource = "";
+let listSource = "";
+let listedRecipe = {
+  id: 7,
+  title: "Tomato soup",
+  imagePath: "11111111-1111-4111-8111-111111111111.jpg",
+};
 
 mock.module("@/app/recipes/[id]/actions", () => ({
   deleteRecipeAction: async () => ({ message: "" }),
@@ -21,13 +26,22 @@ mock.module("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
+  usePathname: () => "/",
+  useRouter: () => ({
+    push: () => undefined,
+    replace: () => undefined,
+    refresh: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 mock.module("@/lib/auth/session", () => ({
   getSignedInUser: async () => null,
-  requireSignedInUser: async () => {
-    throw new Error("signed out");
-  },
+  requireSignedInUser: async () => ({
+    id: "user_ada",
+    email: "ada@example.com",
+    name: "Ada",
+  }),
 }));
 
 mock.module("@/db/queries/engagement", () => ({
@@ -37,10 +51,10 @@ mock.module("@/db/queries/engagement", () => ({
 
 mock.module("@/db/queries/recipes", () => ({
   loadRecipeListPage: async (scope: { source: string }) => {
-    homeListSource = scope.source;
+    listSource = scope.source;
 
     return {
-      items: [{ id: 7, title: "Tomato soup" }],
+      items: [listedRecipe],
       total: 13,
     };
   },
@@ -48,18 +62,96 @@ mock.module("@/db/queries/recipes", () => ({
 
 const { RecipeCard } = await import("@/components/recipes/recipe-card");
 const { default: Home } = await import("@/app/page");
+const { CookbookList } = await import("@/app/cookbook/page");
+const { BookmarkList } = await import("@/app/bookmarks/page");
+
+beforeEach(() => {
+  listSource = "";
+  listedRecipe = {
+    id: 7,
+    title: "Tomato soup",
+    imagePath: "11111111-1111-4111-8111-111111111111.jpg",
+  };
+});
+
+test("a recipe card uses a different address after the stored recipe image changes", () => {
+  const html = renderToStaticMarkup(
+    createElement(RecipeCard, {
+      id: 7,
+      title: "Tomato soup",
+      imagePath: "22222222-2222-4222-8222-222222222222.jpg",
+      likeCount: 2,
+      liked: false,
+      bookmarked: false,
+    }),
+  );
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?path=22222222-2222-4222-8222-222222222222.jpg"',
+    ),
+  );
+  assert.equal(
+    html.includes(
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+    false,
+  );
+});
+
+test("an unchanged recipe image keeps the same address on a recipe card", () => {
+  const html = renderToStaticMarkup(
+    createElement(RecipeCard, {
+      id: 7,
+      title: "Evening soup",
+      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
+      likeCount: 2,
+      liked: false,
+      bookmarked: false,
+    }),
+  );
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+  );
+  assert.match(html, /Evening soup/);
+});
+
+test("a recipe card addresses the saved recipe image by its stored path", () => {
+  const html = renderToStaticMarkup(
+    createElement(RecipeCard, {
+      id: 7,
+      title: "Tomato soup",
+      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
+      likeCount: 2,
+      liked: false,
+      bookmarked: false,
+    }),
+  );
+
+  assert.ok(
+    html.includes(
+      'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+    ),
+  );
+});
 
 test("a recipe card shows the saved recipe image", () => {
   const html = renderToStaticMarkup(
     createElement(RecipeCard, {
       id: 7,
       title: "Tomato soup",
+      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
       likeCount: 2,
       liked: false,
       bookmarked: false,
     }),
   );
-  const imageAt = html.indexOf('src="/recipes/7/image"');
+  const imageAt = html.indexOf(
+    'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+  );
 
   assert.ok(imageAt >= 0);
   const tagStart = html.lastIndexOf("<img", imageAt);
@@ -75,12 +167,15 @@ test("a recipe card image fills the 3:2 frame", () => {
     createElement(RecipeCard, {
       id: 7,
       title: "Tomato soup",
+      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
       likeCount: 2,
       liked: false,
       bookmarked: false,
     }),
   );
-  const imageAt = html.indexOf('src="/recipes/7/image"');
+  const imageAt = html.indexOf(
+    'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+  );
   const tagStart = html.lastIndexOf("<img", imageAt);
   const tagEnd = html.indexOf(">", imageAt);
   const tag = html.slice(tagStart, tagEnd + 1);
@@ -98,6 +193,7 @@ test("a recipe card shows the title without cuisine, servings, or cook time", ()
     createElement(RecipeCard, {
       id: 7,
       title: "Tomato soup",
+      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
       likeCount: 2,
       liked: false,
       bookmarked: false,
@@ -115,7 +211,7 @@ test("a recipe card shows the title without cuisine, servings, or cook time", ()
 });
 
 test("home shows saved recipe images on recipe cards and keeps later pages on home", async () => {
-  homeListSource = "";
+  listSource = "";
   const html = renderToStaticMarkup(
     await materializeServer(
       createElement(Home, { searchParams: Promise.resolve({}) }),
@@ -123,7 +219,7 @@ test("home shows saved recipe images on recipe cards and keeps later pages on ho
   );
   const tonightAt = html.indexOf("Tonight");
   const highlightsAt = html.indexOf('id="highlights"');
-  const imageAt = html.indexOf('src="/recipes/7/image"');
+  const imageAt = html.indexOf('alt="Tomato soup"');
 
   assert.ok(tonightAt >= 0);
   assert.ok(highlightsAt > tonightAt);
@@ -152,5 +248,81 @@ test("home shows saved recipe images on recipe cards and keeps later pages on ho
   assert.match(html.slice(tonightAt, imageAt), /px-6/);
   assert.match(html.slice(imageAt, highlightsAt), /href="\/\?page=2"/);
   assert.equal(html.slice(imageAt, highlightsAt).includes("/recipes?page=2"), false);
-  assert.equal(homeListSource, "all");
+  assert.equal(listSource, "all");
+});
+
+test("cookbook lists owned recipes", async () => {
+  listSource = "";
+  renderToStaticMarkup(
+    await materializeServer(
+      createElement(CookbookList, { searchParams: Promise.resolve({}) }),
+    ),
+  );
+
+  assert.equal(listSource, "owned");
+});
+
+const listPageHtml = async (page: ReturnType<typeof createElement>) => {
+  return renderToStaticMarkup(await materializeServer(page));
+};
+
+const listPages = [
+  ["home", createElement(Home, { searchParams: Promise.resolve({}) })],
+  [
+    "cookbook",
+    createElement(CookbookList, { searchParams: Promise.resolve({}) }),
+  ],
+  [
+    "bookmarks",
+    createElement(BookmarkList, { searchParams: Promise.resolve({}) }),
+  ],
+] as const;
+
+test("home, cookbook, and bookmarks use a different address after the stored recipe image changes", async () => {
+  listedRecipe.imagePath = "22222222-2222-4222-8222-222222222222.jpg";
+
+  for (const [name, page] of listPages) {
+    const html = await listPageHtml(page);
+
+    assert.ok(
+      html.includes(
+        'src="/recipes/7/image?path=22222222-2222-4222-8222-222222222222.jpg"',
+      ),
+      name,
+    );
+    assert.equal(
+      html.includes(
+        'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+      ),
+      false,
+      name,
+    );
+  }
+});
+
+test("an unchanged recipe image keeps the same address on home, cookbook, and bookmarks", async () => {
+  listedRecipe.title = "Evening soup";
+
+  for (const [name, page] of listPages) {
+    const html = await listPageHtml(page);
+
+    assert.ok(
+      html.includes(
+        'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
+      ),
+      name,
+    );
+    assert.match(html, /Evening soup/);
+  }
+});
+
+test("bookmarks lists bookmarked recipes", async () => {
+  listSource = "";
+  renderToStaticMarkup(
+    await materializeServer(
+      createElement(BookmarkList, { searchParams: Promise.resolve({}) }),
+    ),
+  );
+
+  assert.equal(listSource, "bookmarked");
 });

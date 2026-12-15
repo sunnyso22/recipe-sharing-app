@@ -143,6 +143,7 @@ const RecipeForm = ({
   const [recipeImage, setRecipeImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewMessage, setPreviewMessage] = useState("");
+  const [missingImageBlocksSave, setMissingImageBlocksSave] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -154,6 +155,8 @@ const RecipeForm = ({
 
   const showRecipeImage = (file: File) => {
     const rejection = recipeImageRejection(file);
+
+    setMissingImageBlocksSave(false);
 
     if (rejection) {
       setPreviewMessage(rejection);
@@ -180,6 +183,7 @@ const RecipeForm = ({
 
         if (imageMissing) {
           setPreviewMessage("Add a recipe image.");
+          setMissingImageBlocksSave(true);
         }
 
         void form.handleSubmit((values) => {
@@ -194,11 +198,14 @@ const RecipeForm = ({
       }}
     >
       <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-        <Card className="overflow-hidden p-0">
+        <Card
+          aria-invalid={missingImageBlocksSave}
+          className="overflow-hidden p-0 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        >
           <button
             type="button"
             aria-label="Upload a recipe image"
-            className="relative flex aspect-3/2 h-full w-full flex-col items-center justify-center gap-3 overflow-hidden bg-muted px-6 text-center text-muted-foreground"
+            className="relative flex aspect-3/2 h-full w-full cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden bg-muted px-6 text-center text-muted-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] hover:[&_img]:brightness-90 [&_img]:transition-[filter]"
             onClick={() => {
               fileInput.current?.click();
             }}
