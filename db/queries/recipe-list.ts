@@ -20,6 +20,7 @@ type RecipeListScope = {
 type RecipeSummary = {
   id: number;
   title: string;
+  imagePath: string;
 };
 
 type RecipeListPage = {
@@ -30,6 +31,7 @@ type RecipeListPage = {
 const summaryColumns = {
   id: recipesTable.id,
   title: recipesTable.title,
+  imagePath: recipesTable.imagePath,
 };
 
 const createdOrder = [asc(recipesTable.createdAt), asc(recipesTable.id)] as const;

@@ -17,6 +17,7 @@ import {
   emptyQuantity,
   type RecipeFormValues,
 } from "@/lib/recipes/form";
+import { recipeImageAddress } from "@/lib/recipes/image";
 
 import { updateRecipeAction } from "./actions";
 
@@ -90,7 +91,7 @@ const EditRecipeForm = async ({
       defaultValues={toFormValues(recipe)}
       submitLabel="Update recipe"
       savedRecipeImage={{
-        src: `/recipes/${recipe.id}/image`,
+        src: recipeImageAddress(recipe.id, recipe.imagePath),
         alt: recipe.title,
       }}
     />

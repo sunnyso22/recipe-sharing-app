@@ -6,6 +6,10 @@ const recipeImageTypes = {
 
 const RECIPE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
+const recipeImageAddress = (id: number, imagePath: string) => {
+  return `/recipes/${id}/image?v=${encodeURIComponent(imagePath)}`;
+};
+
 const recipeImageExtension = (type: string) => {
   if (!(type in recipeImageTypes)) {
     return "";
@@ -26,4 +30,9 @@ const recipeImageRejection = (file: { type: string; size: number }) => {
   return "";
 };
 
-export { recipeImageExtension, recipeImageRejection, recipeImageTypes };
+export {
+  recipeImageAddress,
+  recipeImageExtension,
+  recipeImageRejection,
+  recipeImageTypes,
+};
