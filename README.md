@@ -42,10 +42,6 @@ SUPABASE_SECRET_KEY=
 | `SUPABASE_URL` | Supabase project URL, used by the server for recipe images |
 | `SUPABASE_SECRET_KEY` | Supabase secret key, used by the server for the private `recipe-images` bucket |
 
-Do not prefix these names with `NEXT_PUBLIC_`. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are not read by the app. The public key cannot read the private bucket.
-
-`PASSWORD_RECOVERY_COOKIE_SECRET` is not used. Password reset checks the token in the database.
-
 Start the development server:
 
 ```bash
@@ -82,4 +78,4 @@ bun run build
 
 ## Deploy
 
-Production is on Vercel at [cookery.sunnyso22.dev](https://cookery.sunnyso22.dev). Set the same environment variables for Production and Preview. `VERCEL_ENV`, `VERCEL_URL`, and `NODE_ENV` are set by Vercel or Next.js.
+Production is on Vercel at [cookery.sunnyso22.dev](https://cookery.sunnyso22.dev). Set the same environment variables for Production and Preview.
