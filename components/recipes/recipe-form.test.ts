@@ -203,6 +203,12 @@ const recipeImagePreview = () => {
   return preview;
 };
 
+const recipeImagePreviewBox = () => {
+  const box = recipeImagePreview().closest("[data-slot='card']");
+  assert.ok(box instanceof HTMLElement);
+  return box;
+};
+
 const sixtyCharacters =
   "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefgh";
 const sixtyOneCharacters =
@@ -618,6 +624,167 @@ describe("recipe form cuisine, servings, and cook time", () => {
 
     assert.match(recipeImagePreview().textContent ?? "", /Add a recipe image\./);
     assert.match(text(), /Enter a title\./);
+    assert.deepEqual(submitted, []);
+  });
+
+  test("an empty create preview shows the red error ring with Add a recipe image", async () => {
+    const root = await renderForm();
+    fillRecipe({ cuisine: "Italian", servings: "4", cookTime: "30 mins" });
+    await submitForm(root);
+
+    const box = recipeImagePreviewBox();
+
+    assert.match(recipeImagePreview().textContent ?? "", /Add a recipe image\./);
+    assert.equal(box.getAttribute("aria-invalid"), "true");
+    assert.equal(box.classList.contains("aria-invalid:border-destructive"), true);
+    assert.equal(box.classList.contains("aria-invalid:ring-3"), true);
+    assert.equal(
+      box.classList.contains("aria-invalid:ring-destructive/20"),
+      true,
+    );
+    assert.equal(
+      box.classList.contains("dark:aria-invalid:border-destructive/50"),
+      true,
+    );
+    assert.equal(
+      box.classList.contains("dark:aria-invalid:ring-destructive/40"),
+      true,
+    );
+    assert.deepEqual(submitted, []);
+  });
+
+  test("a valid recipe image clears the missing-image sentence and the red ring", async () => {
+    const root = await renderForm();
+    fillRecipe({ cuisine: "Italian", servings: "4", cookTime: "30 mins" });
+    await submitForm(root);
+
+    assert.match(recipeImagePreview().textContent ?? "", /Add a recipe image\./);
+    assert.equal(recipeImagePreviewBox().getAttribute("aria-invalid"), "true");
+
+    chooseRecipeImageFile(
+      new File([Uint8Array.from([0xff, 0xd8, 0xff])], "soup.jpg", {
+        type: "image/jpeg",
+      }),
+    );
+
+    const image = recipeImagePreview().querySelector("img");
+    assert.ok(image instanceof HTMLElement);
+    assert.match(image.getAttribute("src") ?? "", /^blob:/);
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Add a recipe image."),
+      false,
+    );
+    assert.notEqual(
+      recipeImagePreviewBox().getAttribute("aria-invalid"),
+      "true",
+    );
+    assert.deepEqual(submitted, []);
+  });
+
+  test("an edit preview does not show the missing recipe image ring", async () => {
+    const root = await renderForm(
+      {
+        title: "Tomato soup",
+        description: "A weeknight pot.",
+        cuisine: "Italian",
+        servings: "4",
+        cookTime: "30 mins",
+        ingredients: [{ name: "Tomatoes", quantity: "4" }],
+        instructions: [{ description: "Simmer until thick." }],
+      },
+      {
+        savedRecipeImage: {
+          src: "/recipes/7/image",
+          alt: "Tomato soup",
+        },
+      },
+    );
+
+    assert.equal(
+      recipeImagePreview().querySelector("img")?.getAttribute("src"),
+      "/recipes/7/image",
+    );
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Add a recipe image."),
+      false,
+    );
+    assert.notEqual(
+      recipeImagePreviewBox().getAttribute("aria-invalid"),
+      "true",
+    );
+
+    await submitForm(root);
+
+    assert.equal(
+      recipeImagePreview().querySelector("img")?.getAttribute("src"),
+      "/recipes/7/image",
+    );
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Add a recipe image."),
+      false,
+    );
+    assert.notEqual(
+      recipeImagePreviewBox().getAttribute("aria-invalid"),
+      "true",
+    );
+    assert.deepEqual(submitted, [
+      { cuisine: "Italian", servings: "4", cookTime: "30 mins" },
+    ]);
+  });
+
+  test("a rejected file type or an image over 5 MB keeps its sentence without the red ring", async () => {
+    const root = await renderForm();
+    fillRecipe({ cuisine: "Italian", servings: "4", cookTime: "30 mins" });
+    await submitForm(root);
+
+    assert.match(recipeImagePreview().textContent ?? "", /Add a recipe image\./);
+    assert.equal(recipeImagePreviewBox().getAttribute("aria-invalid"), "true");
+
+    chooseRecipeImageFile(
+      new File([new Uint8Array(32)], "anim.gif", { type: "image/gif" }),
+    );
+
+    assert.match(
+      recipeImagePreview().textContent ?? "",
+      /Use a JPEG, PNG, or WebP image\./,
+    );
+    assert.equal(
+      recipeImagePreview().textContent?.includes("Add a recipe image."),
+      false,
+    );
+    assert.equal(
+      recipeImagePreview().textContent?.includes(
+        "Use an image of 5 MB or smaller.",
+      ),
+      false,
+    );
+    assert.equal(recipeImagePreview().querySelector("img"), null);
+    assert.notEqual(
+      recipeImagePreviewBox().getAttribute("aria-invalid"),
+      "true",
+    );
+
+    chooseRecipeImageFile(
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "huge.jpg", {
+        type: "image/jpeg",
+      }),
+    );
+
+    assert.match(
+      recipeImagePreview().textContent ?? "",
+      /Use an image of 5 MB or smaller\./,
+    );
+    assert.equal(
+      recipeImagePreview().textContent?.includes(
+        "Use a JPEG, PNG, or WebP image.",
+      ),
+      false,
+    );
+    assert.equal(recipeImagePreview().querySelector("img"), null);
+    assert.notEqual(
+      recipeImagePreviewBox().getAttribute("aria-invalid"),
+      "true",
+    );
     assert.deepEqual(submitted, []);
   });
 
