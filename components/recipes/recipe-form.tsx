@@ -205,7 +205,7 @@ const RecipeForm = ({
           <button
             type="button"
             aria-label="Upload a recipe image"
-            className="relative flex aspect-3/2 h-full w-full flex-col items-center justify-center gap-3 overflow-hidden bg-muted px-6 text-center text-muted-foreground"
+            className="relative flex aspect-3/2 h-full w-full cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden bg-muted px-6 text-center text-muted-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] hover:[&_img]:brightness-90 [&_img]:transition-[filter]"
             onClick={() => {
               fileInput.current?.click();
             }}
