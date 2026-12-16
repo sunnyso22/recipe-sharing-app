@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { useActionState, useRef } from "react";
 
 import { deleteAccountAction } from "@/app/settings/actions";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +33,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { initialSettingsFormState } from "@/lib/settings/form";
 
 const DeleteAccount = () => {
@@ -105,10 +105,7 @@ const DeleteAccount = () => {
                   className="relative"
                   disabled={pending}
                 >
-                  <span className={pending ? "invisible" : undefined}>Delete</span>
-                  {pending ? (
-                    <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-                  ) : null}
+                  <PendingButtonLabel pending={pending} label="Delete" />
                 </AlertDialogAction>
               </AlertDialogFooter>
             </form>

@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 
 import { mock, test } from "bun:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+
+import { installHappyDom } from "@/lib/test/install-happy-dom";
+
+installHappyDom();
 
 mock.module("@/app/recipes/[id]/actions", () => ({
   deleteRecipeAction: async () => ({ message: "" }),
@@ -58,51 +62,151 @@ const { RecipeEngagement } = await import(
 );
 const { RecipeCard } = await import("@/components/recipes/recipe-card");
 
-const controlClass = (html: string, label: string) => {
-  const labelAt = html.indexOf(`aria-label="${label}"`);
-  assert.ok(labelAt >= 0, label);
-  const tagStart = html.lastIndexOf("<button", labelAt);
-  const tagEnd = html.indexOf(">", labelAt);
-  const tag = html.slice(tagStart, tagEnd);
-  const className = /class="([^"]*)"/.exec(tag);
+const render = async (node: ReturnType<typeof createElement>) => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
 
-  assert.ok(className, label);
+  await act(async () => {
+    root.render(node);
+  });
 
-  return className[1];
+  return {
+    rerender: async (next: ReturnType<typeof createElement>) => {
+      await act(async () => {
+        root.render(next);
+      });
+    },
+    unmount: async () => {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    },
+  };
 };
 
-test("like and bookmark icons bounce on the recipe page and on recipe cards", () => {
-  const page = renderToStaticMarkup(
+const buttonFor = (label: string) => {
+  const button = document.querySelector(`button[aria-label="${label}"]`);
+  assert.ok(button instanceof HTMLButtonElement, label);
+  return button;
+};
+
+const icon = (button: HTMLButtonElement) => {
+  const svg = button.querySelector("svg");
+  assert.equal(svg?.localName, "svg", button.getAttribute("aria-label") ?? "");
+  assert.ok(svg);
+  return svg;
+};
+
+const press = async (label: string) => {
+  const button = buttonFor(label);
+
+  await act(async () => {
+    button.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+    );
+    button.dispatchEvent(
+      new PointerEvent("pointerup", { bubbles: true, cancelable: true }),
+    );
+    button.click();
+  });
+};
+
+const assertIdle = (button: HTMLButtonElement) => {
+  assert.equal(button.outerHTML.includes("scale-90"), false);
+  assert.equal(icon(button).classList.contains("animate-icon-bounce"), false);
+};
+
+const assertBouncing = (button: HTMLButtonElement) => {
+  assert.equal(icon(button).classList.contains("animate-icon-bounce"), true);
+  assert.equal(
+    button.classList.contains("active:*:[svg]:animate-icon-bounce"),
+    false,
+  );
+};
+
+test("like and bookmark icons bounce on the recipe page and on recipe cards", async () => {
+  const pageProps = {
+    recipeId: 12,
+    returnPath: "/recipes/12",
+    likeCount: 2,
+    liked: false,
+    bookmarked: false,
+    showBookmark: true,
+  };
+  const page = await render(createElement(RecipeEngagement, pageProps));
+
+  const like = buttonFor("Like this recipe. 2 likes");
+  const bookmark = buttonFor("Bookmark this recipe");
+  assertIdle(like);
+  assertIdle(bookmark);
+
+  await press("Like this recipe. 2 likes");
+  assertBouncing(buttonFor("Like this recipe. 2 likes"));
+
+  await page.rerender(
     createElement(RecipeEngagement, {
-      recipeId: 12,
-      returnPath: "/recipes/12",
-      likeCount: 2,
-      liked: false,
-      bookmarked: false,
-      showBookmark: true,
+      ...pageProps,
+      likeCount: 3,
+      liked: true,
     }),
   );
+  const liked = buttonFor("Unlike this recipe. 3 likes");
+  icon(liked).classList.remove("animate-icon-bounce");
+  await press("Unlike this recipe. 3 likes");
+  assertBouncing(buttonFor("Unlike this recipe. 3 likes"));
 
-  const like = controlClass(page, "Like this recipe. 2 likes");
-  const bookmark = controlClass(page, "Bookmark this recipe");
+  await page.rerender(
+    createElement(RecipeEngagement, {
+      ...pageProps,
+      likeCount: 3,
+      liked: true,
+      bookmarked: false,
+    }),
+  );
+  await press("Bookmark this recipe");
+  assertBouncing(buttonFor("Bookmark this recipe"));
 
-  assert.equal(like.includes("animate-icon-bounce"), true);
-  assert.equal(like.includes("scale-90"), false);
-  assert.equal(bookmark.includes("animate-icon-bounce"), true);
-  assert.equal(bookmark.includes("scale-90"), false);
+  await page.rerender(
+    createElement(RecipeEngagement, {
+      ...pageProps,
+      likeCount: 3,
+      liked: true,
+      bookmarked: true,
+    }),
+  );
+  const bookmarked = buttonFor("Remove bookmark from this recipe");
+  icon(bookmarked).classList.remove("animate-icon-bounce");
+  await press("Remove bookmark from this recipe");
+  assertBouncing(buttonFor("Remove bookmark from this recipe"));
 
-  const card = renderToStaticMarkup(
+  await page.unmount();
+
+  const cardProps = {
+    id: 7,
+    title: "Tomato soup",
+    imagePath: "11111111-1111-4111-8111-111111111111.jpg",
+    likeCount: 2,
+    liked: false,
+    bookmarked: false,
+  };
+  const card = await render(createElement(RecipeCard, cardProps));
+  const cardLike = buttonFor("Like this recipe. 2 likes");
+  assertIdle(cardLike);
+  await press("Like this recipe. 2 likes");
+  assertBouncing(buttonFor("Like this recipe. 2 likes"));
+
+  await card.rerender(
     createElement(RecipeCard, {
-      id: 7,
-      title: "Tomato soup",
-      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
-      likeCount: 2,
-      liked: false,
-      bookmarked: false,
+      ...cardProps,
+      likeCount: 3,
+      liked: true,
     }),
   );
-  const cardLike = controlClass(card, "Like this recipe. 2 likes");
-
-  assert.equal(cardLike.includes("animate-icon-bounce"), true);
-  assert.equal(cardLike.includes("scale-90"), false);
+  const cardLiked = buttonFor("Unlike this recipe. 3 likes");
+  icon(cardLiked).classList.remove("animate-icon-bounce");
+  await press("Unlike this recipe. 3 likes");
+  assertBouncing(buttonFor("Unlike this recipe. 3 likes"));
+  await card.unmount();
 });

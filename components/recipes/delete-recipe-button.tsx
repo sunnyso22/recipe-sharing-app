@@ -8,6 +8,7 @@ import {
   deleteRecipeAction,
   type DeleteRecipeState,
 } from "@/app/recipes/[id]/actions";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +22,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { toastActionMessage } from "@/lib/toast-action";
 
 const initialState: DeleteRecipeState = { message: "" };
@@ -82,10 +82,7 @@ const DeleteRecipeButton = ({
               className="relative"
               disabled={pending}
             >
-              <span className={pending ? "invisible" : undefined}>Delete</span>
-              {pending ? (
-                <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-              ) : null}
+              <PendingButtonLabel pending={pending} label="Delete" />
             </AlertDialogAction>
           </form>
         </AlertDialogFooter>
