@@ -788,8 +788,25 @@ describe("recipe form cuisine, servings, and cook time", () => {
     assert.deepEqual(submitted, []);
   });
 
-  test("a chosen recipe image is saved only when Save recipe is submitted", async () => {
+  test("a new recipe button says Save", () => {
+    const html = markup();
+    const submit = html.match(
+      /<button\b[^>]*\btype="submit"[^>]*>([^<]*)<\/button>/,
+    );
+
+    assert.ok(submit, "submit button");
+    assert.equal(submit[1], "Save");
+  });
+
+  test("a chosen recipe image is saved only when Save is submitted", async () => {
     const root = await renderForm();
+    const submit = [...document.querySelectorAll("button")].find(
+      (button) => button.getAttribute("type") === "submit",
+    );
+
+    assert.ok(submit instanceof HTMLButtonElement);
+    assert.equal(submit.textContent?.trim(), "Save");
+
     const file = new File([Uint8Array.from([1, 2, 3, 4])], "soup.jpg", {
       type: "image/jpeg",
     });

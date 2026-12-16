@@ -102,7 +102,7 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
 const RecipeForm = ({
   action = createRecipeAction,
   defaultValues = emptyRecipe,
-  submitLabel = "Save recipe",
+  submitLabel = "Save",
   savedRecipeImage,
 }: {
   action?: (

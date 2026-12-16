@@ -73,7 +73,7 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
             status="error"
           />
           <Button type="submit" className="w-fit" disabled={pending}>
-            {pending ? <Spinner /> : "Save display name"}
+            {pending ? <Spinner /> : "Save"}
           </Button>
         </form>
       </CardContent>
