@@ -12,7 +12,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 
 const bareToggleClass =
-  "h-9 min-w-9 gap-1.5 rounded-full bg-transparent px-1.5 text-sm text-foreground hover:bg-transparent hover:opacity-70 aria-pressed:bg-transparent [&_svg]:transition-transform active:*:[svg]:scale-90";
+  "h-9 min-w-9 gap-1.5 rounded-full bg-transparent px-1.5 text-sm text-foreground hover:bg-transparent hover:opacity-70 aria-pressed:bg-transparent active:*:[svg]:animate-icon-bounce";
 
 const likeLabel = (count: number, isLiked: boolean) => {
   const likes = count === 1 ? "1 like" : `${count} likes`;
