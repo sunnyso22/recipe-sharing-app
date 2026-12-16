@@ -13,6 +13,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { getCookbookOwner } from "@/db/queries/accounts";
 import { getSignedInUser } from "@/lib/auth/session";
+import { cookbookPath } from "@/lib/recipes/pagination";
 
 const cookbookTitle = (displayName: string) => {
   return `${displayName}'s cookbook`;
@@ -30,7 +31,7 @@ export const generateMetadata = async ({
     return { title: "Cookbook not found" };
   }
 
-  return { title: cookbookTitle(owner.displayName) };
+  return { title: { absolute: cookbookTitle(owner.displayName) } };
 };
 
 const OwnerCookbookFallback = () => {
@@ -59,9 +60,9 @@ const OwnerCookbook = async ({
     notFound();
   }
 
-  const signedIn = await getSignedInUser();
+  const signedInUser = await getSignedInUser();
   const action =
-    signedIn?.id === owner.id ? (
+    signedInUser?.id === owner.id ? (
       <Link href="/recipes/new" className={buttonVariants()}>
         <Plus />
         Add recipe
@@ -75,7 +76,7 @@ const OwnerCookbook = async ({
       action={action}
     >
       <RecipeGrid
-        pathname={`/cookbook/${owner.id}`}
+        pathname={cookbookPath(owner.id)}
         searchParams={searchParams}
         userId={owner.id}
         source="owned"

@@ -44,7 +44,7 @@ mock.module("@/lib/auth/session", () => ({
 }));
 
 mock.module("@/db/queries/accounts", () => ({
-  getRecipeAuthorName: async () => "Ada Lovelace",
+  getOwnerDisplayName: async () => "Ada Lovelace",
 }));
 
 mock.module("@/db/queries/engagement", () => ({

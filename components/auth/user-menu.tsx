@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initialsFromName } from "@/lib/names";
+import { cookbookPath } from "@/lib/recipes/pagination";
 import { cn } from "@/lib/utils";
 
 const UserMenu = ({ name, userId }: { name: string; userId: string }) => {
@@ -35,7 +36,7 @@ const UserMenu = ({ name, userId }: { name: string; userId: string }) => {
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-56">
-        <DropdownMenuItem render={<Link href={`/cookbook/${userId}`} />}>
+        <DropdownMenuItem render={<Link href={cookbookPath(userId)} />}>
           <BookOpen />
           Cookbook
         </DropdownMenuItem>
