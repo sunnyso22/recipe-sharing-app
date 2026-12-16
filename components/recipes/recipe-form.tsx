@@ -102,7 +102,7 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
 const RecipeForm = ({
   action = createRecipeAction,
   defaultValues = emptyRecipe,
-  submitLabel = "Save recipe",
+  submitLabel = "Save",
   savedRecipeImage,
 }: {
   action?: (
@@ -395,8 +395,11 @@ const RecipeForm = ({
       {listMessage ? <FieldError>{listMessage}</FieldError> : null}
 
       <div className="flex justify-end">
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending ? <Spinner /> : submitLabel}
+        <Button type="submit" size="lg" className="relative" disabled={pending}>
+          <span className={pending ? "invisible" : undefined}>{submitLabel}</span>
+          {pending ? (
+            <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+          ) : null}
         </Button>
       </div>
     </form>

@@ -61,7 +61,7 @@ const DeleteAccount = () => {
             }
           >
             <Trash2 />
-            Delete account
+            Delete
           </AlertDialogTrigger>
           <AlertDialogContent
             onBackdropClick={() => {
@@ -102,9 +102,13 @@ const DeleteAccount = () => {
                 <AlertDialogAction
                   type="submit"
                   variant="destructive"
+                  className="relative"
                   disabled={pending}
                 >
-                  {pending ? <Spinner /> : "Delete account"}
+                  <span className={pending ? "invisible" : undefined}>Delete</span>
+                  {pending ? (
+                    <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+                  ) : null}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </form>
