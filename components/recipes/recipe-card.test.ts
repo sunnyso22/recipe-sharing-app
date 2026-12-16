@@ -44,6 +44,14 @@ mock.module("@/lib/auth/session", () => ({
   }),
 }));
 
+mock.module("@/db/queries/accounts", () => ({
+  getCookbookOwner: async (userId: string) => ({
+    id: userId,
+    displayName: "Ada",
+  }),
+  getRecipeAuthorName: async () => "Ada",
+}));
+
 mock.module("@/db/queries/engagement", () => ({
   getEngagementByRecipeIds: async () =>
     new Map([[7, { likeCount: 2, liked: false, bookmarked: false }]]),
@@ -62,8 +70,16 @@ mock.module("@/db/queries/recipes", () => ({
 
 const { RecipeCard } = await import("@/components/recipes/recipe-card");
 const { default: Home } = await import("@/app/page");
-const { CookbookList } = await import("@/app/cookbook/page");
+const { default: OwnerCookbookPage } = await import(
+  "@/app/cookbook/[userId]/page"
+);
 const { BookmarkList } = await import("@/app/bookmarks/page");
+
+const ownerCookbook = () =>
+  createElement(OwnerCookbookPage, {
+    params: Promise.resolve({ userId: "user_ada" }),
+    searchParams: Promise.resolve({}),
+  });
 
 beforeEach(() => {
   listSource = "";
@@ -270,7 +286,7 @@ test("cookbook lists owned recipes", async () => {
   listSource = "";
   renderToStaticMarkup(
     await materializeServer(
-      createElement(CookbookList, { searchParams: Promise.resolve({}) }),
+      ownerCookbook(),
     ),
   );
 
@@ -285,7 +301,7 @@ const listPages = [
   ["home", createElement(Home, { searchParams: Promise.resolve({}) })],
   [
     "cookbook",
-    createElement(CookbookList, { searchParams: Promise.resolve({}) }),
+    ownerCookbook(),
   ],
   [
     "bookmarks",

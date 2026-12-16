@@ -276,7 +276,6 @@ const requiresSession = (pathname: string) => {
   }
 
   return (
-    pathname === "/cookbook" ||
     pathname.startsWith("/cookbook/") ||
     pathname === "/bookmarks" ||
     pathname.startsWith("/bookmarks/") ||

@@ -536,7 +536,7 @@ describe("recipe image on edit", () => {
     await openDeleteDialog();
     await confirmDelete();
 
-    assert.equal(redirectedTo, "/cookbook");
+    assert.equal(redirectedTo, "/cookbook/user_ada");
     assert.deepEqual(removedPaths, [previousImagePath]);
     assert.deepEqual(savedFiles, []);
   });

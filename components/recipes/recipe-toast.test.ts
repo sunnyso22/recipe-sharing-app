@@ -340,6 +340,10 @@ mock.module("@/db/queries/recipes", () => ({
 
 mock.module("@/db/queries/accounts", () => ({
   getRecipeAuthorName: async () => "Ada Lovelace",
+  getCookbookOwner: async () => ({
+    id: "user_ada",
+    displayName: "Ada Lovelace",
+  }),
 }));
 
 mock.module("@/db/queries/engagement", () => ({
@@ -368,7 +372,9 @@ mock.module("@/db/queries/engagement", () => ({
 const { default: NewRecipePage } = await import("@/app/recipes/new/page");
 const { default: EditRecipePage } = await import("@/app/recipes/[id]/edit/page");
 const { default: RecipePage } = await import("@/app/recipes/[id]/page");
-const { default: CookbookPage } = await import("@/app/cookbook/page");
+const { default: OwnerCookbookPage } = await import(
+  "@/app/cookbook/[userId]/page"
+);
 const { default: SettingsPage } = await import("@/app/settings/page");
 const { default: HomePage } = await import("@/app/page");
 const { AppToaster } = await import("@/components/app-toaster");
@@ -863,13 +869,14 @@ describe("recipe toasts", () => {
     await openDeleteDialog();
     await confirmDelete();
 
-    assert.equal(redirectedTo, "/cookbook");
+    assert.equal(redirectedTo, "/cookbook/user_ada");
     assert.deepEqual(recipeSaveEvents, [
       `remove:${recipe.imagePath}`,
       "delete-row",
     ]);
 
-    await renderPage(CookbookPage, {
+    await renderPage(OwnerCookbookPage, {
+      params: Promise.resolve({ userId: "user_ada" }),
       searchParams: Promise.resolve({}),
     });
     await flushToaster();
@@ -877,7 +884,7 @@ describe("recipe toasts", () => {
     const toasts = document.querySelectorAll("[data-sonner-toast]");
     assert.equal(toasts.length, 1);
     assert.equal(toasts[0]?.textContent?.includes("Recipe deleted."), true);
-    assert.match(document.body.textContent ?? "", /Cookbook/);
+    assert.match(document.body.textContent ?? "", /Ada Lovelace's cookbook/);
   });
 
   test("a failed delete toasts that the recipe could not be deleted, the dialog stays open, and the toast sits above it", async () => {
@@ -1000,13 +1007,14 @@ describe("recipe toasts", () => {
     await openDeleteDialog();
     await confirmDelete();
 
-    assert.equal(redirectedTo, "/cookbook");
+    assert.equal(redirectedTo, "/cookbook/user_ada");
     assert.deepEqual(recipeSaveEvents, [
       `remove:${recipe.imagePath}`,
       "delete-row",
     ]);
 
-    await renderPage(CookbookPage, {
+    await renderPage(OwnerCookbookPage, {
+      params: Promise.resolve({ userId: "user_ada" }),
       searchParams: Promise.resolve({}),
     });
     await flushToaster();
