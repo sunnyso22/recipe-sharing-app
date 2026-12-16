@@ -20,6 +20,7 @@ import {
 } from "react-hook-form";
 
 import { createRecipeAction } from "@/app/recipes/new/actions";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
 import { RecipeImage } from "@/components/recipes/recipe-image";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
   COOK_TIME_LIMIT,
@@ -102,7 +102,7 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
 const RecipeForm = ({
   action = createRecipeAction,
   defaultValues = emptyRecipe,
-  submitLabel = "Save recipe",
+  submitLabel = "Save",
   savedRecipeImage,
 }: {
   action?: (
@@ -280,6 +280,7 @@ const RecipeForm = ({
                   control={form.control}
                   name="cuisine"
                   label="Cuisine"
+                  placeholder="Italian"
                   maxLength={CUISINE_LIMIT}
                 />
                 <RecipeTextField
@@ -395,8 +396,8 @@ const RecipeForm = ({
       {listMessage ? <FieldError>{listMessage}</FieldError> : null}
 
       <div className="flex justify-end">
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending ? <Spinner /> : submitLabel}
+        <Button type="submit" size="lg" className="relative" disabled={pending}>
+          <PendingButtonLabel pending={pending} label={submitLabel} />
         </Button>
       </div>
     </form>

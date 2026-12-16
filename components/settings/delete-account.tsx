@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { useActionState, useRef } from "react";
 
 import { deleteAccountAction } from "@/app/settings/actions";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +33,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { initialSettingsFormState } from "@/lib/settings/form";
 
 const DeleteAccount = () => {
@@ -61,7 +61,7 @@ const DeleteAccount = () => {
             }
           >
             <Trash2 />
-            Delete account
+            Delete
           </AlertDialogTrigger>
           <AlertDialogContent
             onBackdropClick={() => {
@@ -102,9 +102,10 @@ const DeleteAccount = () => {
                 <AlertDialogAction
                   type="submit"
                   variant="destructive"
+                  className="relative"
                   disabled={pending}
                 >
-                  {pending ? <Spinner /> : "Delete account"}
+                  <PendingButtonLabel pending={pending} label="Delete" />
                 </AlertDialogAction>
               </AlertDialogFooter>
             </form>

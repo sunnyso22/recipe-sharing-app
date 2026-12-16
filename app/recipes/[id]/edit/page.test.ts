@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 
 import { beforeEach, mock, test } from "bun:test";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+
+import { materializeServer } from "@/lib/test/materialize-server";
 
 const recipe = {
   id: 7,
@@ -33,9 +36,11 @@ mock.module("@/lib/auth/session", () => ({
   }),
 }));
 
+let returnedRecipe: typeof recipe | null = recipe;
+
 mock.module("@/db/queries/recipes", () => ({
-  getRecipeByParam: async () => recipe,
-  getRecipe: async () => recipe,
+  getRecipeByParam: async () => returnedRecipe,
+  getRecipe: async () => returnedRecipe,
   createRecipe: async () => 7,
   updateRecipe: async () => 7,
   deleteRecipe: async () => null,
@@ -46,9 +51,14 @@ mock.module("@/app/recipes/new/actions", () => ({
   createRecipeAction: async () => ({ message: "" }),
 }));
 
-const { EditRecipeForm } = await import("@/app/recipes/[id]/edit/page");
+const {
+  EditRecipeForm,
+  generateMetadata,
+  default: EditRecipePage,
+} = await import("@/app/recipes/[id]/edit/page");
 
 beforeEach(() => {
+  returnedRecipe = recipe;
   recipe.title = "Tomato soup";
   recipe.imagePath = "11111111-1111-4111-8111-111111111111.jpg";
   recipe.updatedAt = new Date("2026-01-02T00:00:00Z");
@@ -114,6 +124,43 @@ test("editing a recipe addresses the saved recipe image by its stored path", asy
       'src="/recipes/7/image?path=11111111-1111-4111-8111-111111111111.jpg"',
     ),
   );
+});
+
+test("the edit page button says Update", async () => {
+  const form = await EditRecipeForm({
+    params: Promise.resolve({ id: "7" }),
+    searchParams: Promise.resolve({}),
+  });
+  const html = renderToStaticMarkup(form);
+  const submit = html.match(
+    /<button\b[^>]*\btype="submit"[^>]*>([\s\S]*?)<\/button>/,
+  );
+
+  assert.ok(submit, "submit button");
+  assert.equal(submit[1]?.replace(/<[^>]+>/g, "").trim(), "Update");
+});
+
+test("the edit page heading stays Update recipe", async () => {
+  const page = await materializeServer(
+    createElement(EditRecipePage, {
+      params: Promise.resolve({ id: "7" }),
+      searchParams: Promise.resolve({}),
+    }),
+  );
+  const html = renderToStaticMarkup(page);
+
+  assert.match(html, /<h1\b[^>]*>Update recipe<\/h1>/);
+});
+
+test("a missing recipe keeps the metadata title Update recipe", async () => {
+  returnedRecipe = null;
+
+  const metadata = await generateMetadata({
+    params: Promise.resolve({ id: "missing" }),
+    searchParams: Promise.resolve({}),
+  });
+
+  assert.equal(metadata.title, "Update recipe");
 });
 
 test("editing a recipe shows its saved cuisine, servings, cook time, and recipe image", async () => {

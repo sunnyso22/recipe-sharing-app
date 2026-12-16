@@ -12,7 +12,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 
 const bareToggleClass =
-  "h-9 min-w-9 gap-1.5 rounded-full bg-transparent px-1.5 text-sm text-foreground hover:bg-transparent hover:opacity-70 aria-pressed:bg-transparent [&_svg]:transition-transform active:*:[svg]:scale-90";
+  "h-9 min-w-9 gap-1.5 rounded-full bg-transparent px-1.5 text-sm text-foreground hover:bg-transparent hover:opacity-70 aria-pressed:bg-transparent";
 
 const likeLabel = (count: number, isLiked: boolean) => {
   const likes = count === 1 ? "1 like" : `${count} likes`;
@@ -57,6 +57,8 @@ const RecipeEngagement = ({
   );
   const [optimisticBookmarked, setOptimisticBookmarked] =
     useOptimistic(bookmarked);
+  const [likeBounce, setLikeBounce] = useState(0);
+  const [bookmarkBounce, setBookmarkBounce] = useState(0);
 
   return (
     <div
@@ -75,6 +77,7 @@ const RecipeEngagement = ({
           )}
           onPressedChange={(pressed) => {
             setMessage("");
+            setLikeBounce((bounce) => bounce + 1);
             startLike(async () => {
               setOptimisticLike(pressed);
               const result = await setRecipeLikeAction(
@@ -88,7 +91,10 @@ const RecipeEngagement = ({
             });
           }}
         >
-          <Heart className="size-6" />
+          <Heart
+            key={likeBounce}
+            className={cn("size-6", likeBounce > 0 && "animate-icon-bounce")}
+          />
           <span className="absolute top-1/2 right-full -translate-y-1/2 text-xl leading-none whitespace-nowrap tabular-nums">
             {optimisticLike.likeCount}
           </span>
@@ -104,6 +110,7 @@ const RecipeEngagement = ({
             className={cn(bareToggleClass, "aria-pressed:*:[svg]:fill-current")}
             onPressedChange={(pressed) => {
               setMessage("");
+              setBookmarkBounce((bounce) => bounce + 1);
               startBookmark(async () => {
                 setOptimisticBookmarked(pressed);
                 const result = await setRecipeBookmarkAction(
@@ -120,7 +127,13 @@ const RecipeEngagement = ({
               });
             }}
           >
-            <Bookmark className="size-6" />
+            <Bookmark
+              key={bookmarkBounce}
+              className={cn(
+                "size-6",
+                bookmarkBounce > 0 && "animate-icon-bounce",
+              )}
+            />
           </Toggle>
         ) : null}
       </div>

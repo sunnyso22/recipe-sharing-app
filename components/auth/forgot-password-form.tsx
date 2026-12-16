@@ -5,6 +5,7 @@ import { useActionState } from "react";
 
 import { requestPasswordResetAction } from "@/app/forgot-password/actions";
 import { FormMessage } from "@/components/form-message";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,7 +21,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import {
   type AuthFormState,
   initialAuthFormState,
@@ -75,8 +75,8 @@ const ForgotPasswordForm = ({ notice }: { notice?: string }) => {
             </Field>
           </FieldGroup>
           <FormMessage message={message} status={status} />
-          <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? <Spinner /> : "Send reset link"}
+          <Button type="submit" className="relative w-full" disabled={pending}>
+            <PendingButtonLabel pending={pending} label="Send reset link" />
           </Button>
         </form>
       </CardContent>
