@@ -36,7 +36,7 @@ const RecipeCard = ({
           <h2>
             <Link
               href={`/recipes/${id}`}
-              className="rounded-md outline-none after:absolute after:inset-0 focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="cursor-pointer rounded-md outline-none after:absolute after:inset-0 focus-visible:ring-3 focus-visible:ring-ring/30"
             >
               {title}
             </Link>
