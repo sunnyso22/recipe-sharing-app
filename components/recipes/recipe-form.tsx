@@ -280,6 +280,7 @@ const RecipeForm = ({
                   control={form.control}
                   name="cuisine"
                   label="Cuisine"
+                  placeholder="Italian"
                   maxLength={CUISINE_LIMIT}
                 />
                 <RecipeTextField
