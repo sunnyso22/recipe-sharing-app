@@ -50,10 +50,11 @@ const RecipeGrid = async ({
   }
 
   const page = requested.status === "page" ? requested.page : null;
+  // userId chooses which recipes to list. A like on the card is whoever is signed in.
   const [loaded, viewerId] = await Promise.all([
     loadRecipeListPage({ source, query, userId }, page),
-    page === null || userId
-      ? Promise.resolve(userId)
+    page === null
+      ? Promise.resolve(undefined)
       : getSignedInUser().then((user) => user?.id),
   ]);
   const view = recipeListView(loaded.total, requested);

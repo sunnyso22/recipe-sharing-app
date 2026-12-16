@@ -268,7 +268,13 @@ const decideAuthPage = (
   };
 };
 
+const publicCookbookPath = /^\/cookbook\/[^/]+$/;
+
 const requiresSession = (pathname: string) => {
+  if (publicCookbookPath.test(pathname)) {
+    return false;
+  }
+
   return (
     pathname === "/cookbook" ||
     pathname.startsWith("/cookbook/") ||

@@ -320,8 +320,9 @@ describe("decideGate", () => {
         location: "/login?next=%2Fcookbook%3Ftag%3Dsoup%26tag%3Dquick",
       },
       {
-        pathname: "/cookbook/drafts",
-        location: "/login?next=%2Fcookbook%2Fdrafts%3Ftag%3Dsoup%26tag%3Dquick",
+        pathname: "/cookbook/user_sunny/notes",
+        location:
+          "/login?next=%2Fcookbook%2Fuser_sunny%2Fnotes%3Ftag%3Dsoup%26tag%3Dquick",
       },
       {
         pathname: "/bookmarks",
@@ -383,6 +384,35 @@ describe("decideGate", () => {
         action: "redirect",
         location,
       });
+    }
+
+    expect(lookups).toBe(0);
+  });
+
+  test("allows a cookbook named by a user id without sending a signed-out browser to sign-in", async () => {
+    let lookups = 0;
+    const countingLookup: SessionLookup = async () => {
+      lookups += 1;
+      return null;
+    };
+
+    for (const pathname of [
+      "/cookbook/user_sunny",
+      "/cookbook/user_sunny/",
+      "/cookbook/drafts",
+      "/cookbook/drafts/",
+    ]) {
+      const decision = await decideGate(
+        {
+          pathname,
+          search: "?q=soup",
+          headers: new Headers(),
+          hasCookie: false,
+        },
+        countingLookup,
+      );
+
+      expect(decision).toEqual({ action: "allow" });
     }
 
     expect(lookups).toBe(0);
@@ -569,6 +599,9 @@ describe("decideGate", () => {
       "/recipes",
       "/recipes/42",
       "/recipes/42/edit/extra",
+      "/cookbook/user_sunny",
+      "/cookbook/user_sunny/",
+      "/cookbook/drafts",
       "/cookbook-other",
       "/forgot-password",
       "/reset-password",
