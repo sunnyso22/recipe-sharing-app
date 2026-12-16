@@ -4,7 +4,7 @@ import { cache } from "react";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 
-const unknownAuthor = "Unknown";
+const unknownDisplayName = "Unknown";
 
 const getCookbookOwner = cache(async (userId: string) => {
   const id = userId.trim();
@@ -31,19 +31,14 @@ const getCookbookOwner = cache(async (userId: string) => {
   };
 });
 
-const getRecipeAuthorName = async (userId: string | null) => {
+const getOwnerDisplayName = async (userId: string | null) => {
   if (!userId) {
-    return unknownAuthor;
+    return unknownDisplayName;
   }
 
-  const [author] = await db
-    .select({ name: user.name })
-    .from(user)
-    .where(eq(user.id, userId))
-    .limit(1);
+  const owner = await getCookbookOwner(userId);
 
-  const name = author?.name.trim() ?? "";
-  return name.length > 0 ? name : unknownAuthor;
+  return owner?.displayName ?? unknownDisplayName;
 };
 
-export { getCookbookOwner, getRecipeAuthorName };
+export { getCookbookOwner, getOwnerDisplayName };

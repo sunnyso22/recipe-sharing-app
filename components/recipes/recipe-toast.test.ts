@@ -339,7 +339,7 @@ mock.module("@/db/queries/recipes", () => ({
 }));
 
 mock.module("@/db/queries/accounts", () => ({
-  getRecipeAuthorName: async () => "Ada Lovelace",
+  getOwnerDisplayName: async () => "Ada Lovelace",
   getCookbookOwner: async () => ({
     id: "user_ada",
     displayName: "Ada Lovelace",

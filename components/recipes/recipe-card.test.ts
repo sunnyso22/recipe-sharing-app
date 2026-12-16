@@ -49,7 +49,7 @@ mock.module("@/db/queries/accounts", () => ({
     id: userId,
     displayName: "Ada",
   }),
-  getRecipeAuthorName: async () => "Ada",
+  getOwnerDisplayName: async () => "Ada",
 }));
 
 mock.module("@/db/queries/engagement", () => ({

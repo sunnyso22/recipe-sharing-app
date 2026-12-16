@@ -61,7 +61,7 @@ mock.module("@/lib/auth/session", () => ({
 
 mock.module("@/db/queries/accounts", () => ({
   getCookbookOwner: async () => owner,
-  getRecipeAuthorName: async () => "Unknown",
+  getOwnerDisplayName: async () => "Unknown",
 }));
 
 mock.module("@/db/queries/engagement", () => ({
@@ -128,7 +128,7 @@ test("a cookbook heading and tab title use the owner's display name", async () =
     await materializeServer(createElement(OwnerCookbookPage, pageProps())),
   );
 
-  assert.equal(metadata.title, "Sunny's cookbook");
+  assert.deepEqual(metadata.title, { absolute: "Sunny's cookbook" });
   assert.match(html, /<h1\b[^>]*>Sunny&#x27;s cookbook<\/h1>/);
   assert.equal(html.includes("Browse every recipe in this cookbook."), true);
   assert.equal(html.includes("Update"), false);
