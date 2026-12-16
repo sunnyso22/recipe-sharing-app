@@ -47,6 +47,19 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --font-serif: var(--font-serif);
+  --animate-icon-bounce: icon-bounce 0.35s ease-out;
+
+  @keyframes icon-bounce {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.25);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
 }
 
 :root {
