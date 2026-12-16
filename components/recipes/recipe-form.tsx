@@ -20,6 +20,7 @@ import {
 } from "react-hook-form";
 
 import { createRecipeAction } from "@/app/recipes/new/actions";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import { overviewLayoutClassName } from "@/components/recipes/overview-layout";
 import { RecipeImage } from "@/components/recipes/recipe-image";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
   COOK_TIME_LIMIT,
@@ -397,10 +397,7 @@ const RecipeForm = ({
 
       <div className="flex justify-end">
         <Button type="submit" size="lg" className="relative" disabled={pending}>
-          <span className={pending ? "invisible" : undefined}>{submitLabel}</span>
-          {pending ? (
-            <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-          ) : null}
+          <PendingButtonLabel pending={pending} label={submitLabel} />
         </Button>
       </div>
     </form>

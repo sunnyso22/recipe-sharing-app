@@ -36,11 +36,11 @@ mock.module("@/lib/auth/session", () => ({
   }),
 }));
 
-let listedRecipe: typeof recipe | null = recipe;
+let returnedRecipe: typeof recipe | null = recipe;
 
 mock.module("@/db/queries/recipes", () => ({
-  getRecipeByParam: async () => listedRecipe,
-  getRecipe: async () => listedRecipe,
+  getRecipeByParam: async () => returnedRecipe,
+  getRecipe: async () => returnedRecipe,
   createRecipe: async () => 7,
   updateRecipe: async () => 7,
   deleteRecipe: async () => null,
@@ -58,7 +58,7 @@ const {
 } = await import("@/app/recipes/[id]/edit/page");
 
 beforeEach(() => {
-  listedRecipe = recipe;
+  returnedRecipe = recipe;
   recipe.title = "Tomato soup";
   recipe.imagePath = "11111111-1111-4111-8111-111111111111.jpg";
   recipe.updatedAt = new Date("2026-01-02T00:00:00Z");
@@ -153,7 +153,7 @@ test("the edit page heading stays Update recipe", async () => {
 });
 
 test("a missing recipe keeps the metadata title Update recipe", async () => {
-  listedRecipe = null;
+  returnedRecipe = null;
 
   const metadata = await generateMetadata({
     params: Promise.resolve({ id: "missing" }),

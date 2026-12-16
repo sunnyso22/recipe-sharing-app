@@ -5,6 +5,7 @@ import { useActionState } from "react";
 
 import { signInAction, signUpAction } from "@/app/login/actions";
 import { FormMessage } from "@/components/form-message";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +22,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   type AuthFormState,
@@ -202,12 +202,10 @@ const AuthForm = ({
           </FieldGroup>
           <FormMessage message={message} status={status} />
           <Button type="submit" className="relative w-full" disabled={pending}>
-            <span className={pending ? "invisible" : undefined}>
-              {signingIn ? "Sign in" : "Sign up"}
-            </span>
-            {pending ? (
-              <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-            ) : null}
+            <PendingButtonLabel
+              pending={pending}
+              label={signingIn ? "Sign in" : "Sign up"}
+            />
           </Button>
         </form>
           </CardContent>

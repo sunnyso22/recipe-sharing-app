@@ -4,6 +4,7 @@ import { useActionState } from "react";
 
 import { updateNameAction } from "@/app/settings/actions";
 import { FormMessage } from "@/components/form-message";
+import { PendingButtonLabel } from "@/components/pending-button-label";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,7 +15,6 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import {
   initialSettingsFormState,
   type SettingsFormState,
@@ -73,10 +73,7 @@ const ProfileForm = ({ name, email }: { name: string; email: string }) => {
             status="error"
           />
           <Button type="submit" className="relative w-fit" disabled={pending}>
-            <span className={pending ? "invisible" : undefined}>Save</span>
-            {pending ? (
-              <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-            ) : null}
+            <PendingButtonLabel pending={pending} label="Save" />
           </Button>
         </form>
       </CardContent>
