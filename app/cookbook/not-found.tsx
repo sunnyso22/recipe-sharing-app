@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageMain } from "@/components/page-main";
 import { buttonVariants } from "@/components/ui/button";
+
+export const metadata: Metadata = {
+  title: "Cookbook not found",
+};
 
 const CookbookNotFound = () => {
   return (

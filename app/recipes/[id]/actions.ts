@@ -64,7 +64,7 @@ const deleteRecipeAction = async (
 
   revalidateRecipe(recipeId);
   await queueToast("Recipe deleted.");
-  redirect("/cookbook");
+  redirect(`/cookbook/${user.id}`);
 };
 
 type EngagementState = {

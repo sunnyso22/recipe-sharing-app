@@ -312,14 +312,6 @@ describe("decideGate", () => {
 
     const protectedPaths = [
       {
-        pathname: "/cookbook",
-        location: "/login?next=%2Fcookbook%3Ftag%3Dsoup%26tag%3Dquick",
-      },
-      {
-        pathname: "/cookbook/",
-        location: "/login?next=%2Fcookbook%3Ftag%3Dsoup%26tag%3Dquick",
-      },
-      {
         pathname: "/cookbook/user_sunny/notes",
         location:
           "/login?next=%2Fcookbook%2Fuser_sunny%2Fnotes%3Ftag%3Dsoup%26tag%3Dquick",
@@ -418,6 +410,44 @@ describe("decideGate", () => {
     expect(lookups).toBe(0);
   });
 
+  test("allows /cookbook with no user id without sending a signed-out browser to sign-in", async () => {
+    let lookups = 0;
+    const countingLookup: SessionLookup = async () => {
+      lookups += 1;
+      return null;
+    };
+
+    for (const pathname of ["/cookbook", "/cookbook/"]) {
+      const decision = await decideGate(
+        {
+          pathname,
+          search: "?q=soup",
+          headers: new Headers(),
+          hasCookie: false,
+        },
+        countingLookup,
+      );
+
+      expect(decision).toEqual({ action: "allow" });
+    }
+
+    const rejectedLookup: SessionLookup = async () => {
+      throw new Error("Signature does not match either secret");
+    };
+    const rejected = await decideGate(
+      {
+        pathname: "/cookbook/",
+        search: "?q=soup&tag=a&tag=b",
+        headers: new Headers({ cookie: "session=bad" }),
+        hasCookie: true,
+      },
+      rejectedLookup,
+    );
+
+    expect(rejected).toEqual({ action: "allow" });
+    expect(lookups).toBe(0);
+  });
+
   test("allows sign-in and sign-up without calling session lookup when no cookie is present", async () => {
     let lookups = 0;
     const countingLookup: SessionLookup = async () => {
@@ -459,7 +489,7 @@ describe("decideGate", () => {
     };
     const rejected = await decideGate(
       {
-        pathname: "/cookbook/",
+        pathname: "/cookbook/user/extra",
         search: "?q=soup&tag=a&tag=b",
         headers: new Headers({ cookie: "session=bad" }),
         hasCookie: true,
@@ -468,7 +498,8 @@ describe("decideGate", () => {
     );
     expect(rejected).toEqual({
       action: "redirect",
-      location: "/login?next=%2Fcookbook%3Fq%3Dsoup%26tag%3Da%26tag%3Db",
+      location:
+        "/login?next=%2Fcookbook%2Fuser%2Fextra%3Fq%3Dsoup%26tag%3Da%26tag%3Db",
     });
 
     const unverifiedLookup: SessionLookup = async () => ({
@@ -599,6 +630,8 @@ describe("decideGate", () => {
       "/recipes",
       "/recipes/42",
       "/recipes/42/edit/extra",
+      "/cookbook",
+      "/cookbook/",
       "/cookbook/user_sunny",
       "/cookbook/user_sunny/",
       "/cookbook/drafts",
