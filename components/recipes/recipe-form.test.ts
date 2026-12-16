@@ -857,11 +857,11 @@ describe("recipe form cuisine, servings, and cook time", () => {
   test("a new recipe button says Save", () => {
     const html = markup();
     const submit = html.match(
-      /<button\b[^>]*\btype="submit"[^>]*>([^<]*)<\/button>/,
+      /<button\b[^>]*\btype="submit"[^>]*>([\s\S]*?)<\/button>/,
     );
 
     assert.ok(submit, "submit button");
-    assert.equal(submit[1], "Save");
+    assert.equal(submit[1]?.replace(/<[^>]+>/g, "").trim(), "Save");
   });
 
   test("a chosen recipe image is saved only when Save is submitted", async () => {

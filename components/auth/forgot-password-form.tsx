@@ -75,8 +75,13 @@ const ForgotPasswordForm = ({ notice }: { notice?: string }) => {
             </Field>
           </FieldGroup>
           <FormMessage message={message} status={status} />
-          <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? <Spinner /> : "Send reset link"}
+          <Button type="submit" className="relative w-full" disabled={pending}>
+            <span className={pending ? "invisible" : undefined}>
+              Send reset link
+            </span>
+            {pending ? (
+              <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+            ) : null}
           </Button>
         </form>
       </CardContent>

@@ -203,7 +203,7 @@ describe("sign-in toast", () => {
     });
 
     assert.equal(spinnerLabelDuring, "Loading");
-    assert.equal(labelDuring.trim(), "");
+    assert.equal(labelDuring.trim(), "Sign in");
     assert.equal(button.hasAttribute("disabled"), false);
     assert.equal(button.querySelector("[data-slot='spinner']"), null);
     assert.equal(button.textContent?.trim(), "Sign in");

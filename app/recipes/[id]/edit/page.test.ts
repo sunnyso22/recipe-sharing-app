@@ -133,11 +133,11 @@ test("the edit page button says Update", async () => {
   });
   const html = renderToStaticMarkup(form);
   const submit = html.match(
-    /<button\b[^>]*\btype="submit"[^>]*>([^<]*)<\/button>/,
+    /<button\b[^>]*\btype="submit"[^>]*>([\s\S]*?)<\/button>/,
   );
 
   assert.ok(submit, "submit button");
-  assert.equal(submit[1], "Update");
+  assert.equal(submit[1]?.replace(/<[^>]+>/g, "").trim(), "Update");
 });
 
 test("the edit page heading stays Update recipe", async () => {

@@ -35,10 +35,10 @@ const { ResetPasswordForm } = await import(
 
 const submitLabel = (html: string) => {
   const submit = html.match(
-    /<button\b[^>]*\btype="submit"[^>]*>([^<]*)<\/button>/,
+    /<button\b[^>]*\btype="submit"[^>]*>([\s\S]*?)<\/button>/,
   );
   assert.ok(submit, "submit button");
-  return submit[1];
+  return submit[1]?.replace(/<[^>]+>/g, "").trim();
 };
 
 test("the sign-up button says Sign up", () => {
