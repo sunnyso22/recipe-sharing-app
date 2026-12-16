@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -76,14 +77,17 @@ const RecipeDetail = async ({
             {recipe.description}
           </p>
           <div className="mt-auto flex items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-2 pe-8">
+            <Link
+              href={`/cookbook/${recipe.userId}`}
+              className="flex min-w-0 items-center gap-2 pe-8"
+            >
               <Avatar aria-hidden>
                 <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
                   {initialsFromName(authorName)}
                 </AvatarFallback>
               </Avatar>
               <p className="min-w-0 truncate text-sm">{authorName}</p>
-            </div>
+            </Link>
             <Suspense fallback={<RecipeEngagementFallback />}>
               <RecipeEngagementLoader
                 recipeId={recipe.id}

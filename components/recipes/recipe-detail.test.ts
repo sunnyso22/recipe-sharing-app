@@ -30,8 +30,14 @@ mock.module("@/app/recipes/[id]/actions", () => ({
   setRecipeLikeAction: async () => ({ message: "" }),
 }));
 
+let signedInUser: {
+  id: string;
+  email: string;
+  name: string;
+} | null = null;
+
 mock.module("@/lib/auth/session", () => ({
-  getSignedInUser: async () => null,
+  getSignedInUser: async () => signedInUser,
   requireSignedInUser: async () => {
     throw new Error("signed out");
   },
@@ -91,6 +97,7 @@ const rowValue = (overview: string, label: string, nextLabel?: string) => {
 };
 
 beforeEach(() => {
+  signedInUser = null;
   recipe.cuisine = "Italian";
   recipe.servings = 4;
   recipe.cookTime = "30 mins";
@@ -159,6 +166,44 @@ test("a recipe page shows the saved recipe image cropped to the 3:2 frame", asyn
   assert.match(html.slice(frameStart, tagEnd), /overflow-hidden/);
   assert.equal(html.includes("recipe-placeholder"), false);
   assert.equal(html.includes("Crop"), false);
+});
+
+const ownerCookbookLink = (html: string) => {
+  const links = [
+    ...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>[\s\S]*?<\/a>/g),
+  ]
+    .map((match) => ({ href: match[1], html: match[0] }))
+    .filter((link) => link.html.includes("Ada Lovelace"));
+
+  assert.equal(links.length, 1);
+
+  const avatar = links[0].html.match(
+    /<span\b[^>]*data-slot="avatar"[^>]*>[\s\S]*?<\/span>\s*<\/span>/,
+  );
+  assert.ok(avatar);
+  assert.match(avatar[0], /aria-hidden="true"/);
+  assert.match(avatar[0], />AL</);
+  assert.equal(avatar[0].includes("Ada Lovelace"), false);
+
+  return links[0].href;
+};
+
+test("the owner's display name and initials open that owner's cookbook", async () => {
+  const html = await recipeHtml();
+
+  assert.equal(ownerCookbookLink(html), "/cookbook/user_ada");
+});
+
+test("the owner's display name and initials open that cookbook when the viewer is the owner", async () => {
+  signedInUser = {
+    id: "user_ada",
+    email: "ada@example.com",
+    name: "Ada Lovelace",
+  };
+
+  const html = await recipeHtml();
+
+  assert.equal(ownerCookbookLink(html), "/cookbook/user_ada");
 });
 
 test("a recipe shows cuisine, servings, and cook time in an overview card", async () => {
