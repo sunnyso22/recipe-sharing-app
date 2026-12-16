@@ -18,6 +18,7 @@ const page: { pathname: string | null; search: string } = {
 let sessionLoading = true;
 let signedInName: string | null = null;
 let sessionRejected = false;
+let signedOut = false;
 
 const addressUnavailable = () => {
   throw new Promise(() => {});
@@ -82,13 +83,16 @@ mock.module("@/lib/auth/auth", () => ({
         };
       },
       signInEmail: async () => ({}),
+      signOut: async () => {
+        signedOut = true;
+      },
     },
   },
 }));
 
 const { SiteHeader } = await import("@/components/site-header");
 const { LoginForm } = await import("@/app/login/page");
-const { signInAction } = await import("@/app/login/actions");
+const { signInAction, signOutAction } = await import("@/app/login/actions");
 const { initialAuthFormState } = await import("@/lib/auth/form");
 
 const headerHtml = () => {
@@ -268,6 +272,7 @@ describe("header Sign in", () => {
     sessionLoading = true;
     signedInName = null;
     sessionRejected = false;
+    signedOut = false;
 
     if (headerRoot) {
       await act(async () => {
@@ -435,6 +440,82 @@ describe("header Sign in", () => {
     );
     assert.ok(cookbook);
     assert.equal(cookbook.getAttribute("href"), "/cookbook/user_ada");
+  });
+
+  const signOutFromMenu = async () => {
+    await withoutRendererWarning(async () => {
+      await mountHeader();
+      await openAccountMenu();
+    });
+
+    const input = document.querySelector("input[name='from']");
+    assert.ok(input instanceof HTMLInputElement);
+    const data = new FormData();
+    data.set("from", input.value);
+
+    try {
+      await signOutAction(data);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+
+      if (message.startsWith("NEXT_REDIRECT:")) {
+        return {
+          from: input.value,
+          opened: message.slice("NEXT_REDIRECT:".length),
+        };
+      }
+
+      throw error;
+    }
+
+    assert.fail("signing out did not open a page");
+  };
+
+  test("signing out from a cookbook stays on that cookbook, search and page included", async () => {
+    page.pathname = "/cookbook/user_other";
+    page.search = "q=soup&page=2";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.from, "/cookbook/user_other?q=soup&page=2");
+    assert.equal(result.opened, "/cookbook/user_other?q=soup&page=2");
+  });
+
+  test("signing out from the viewer's own cookbook stays on that cookbook", async () => {
+    page.pathname = "/cookbook/user_ada";
+    page.search = "";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.opened, "/cookbook/user_ada");
+  });
+
+  test("signing out from bookmarks, a recipe edit, or a recipe opens home", async () => {
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    for (const current of [
+      { pathname: "/bookmarks", search: "q=soup" },
+      { pathname: "/settings", search: "" },
+      { pathname: "/recipes/new", search: "" },
+      { pathname: "/recipes/42/edit", search: "" },
+      { pathname: "/recipes/42", search: "" },
+    ]) {
+      page.pathname = current.pathname;
+      page.search = current.search;
+      signedOut = false;
+
+      const result = await signOutFromMenu();
+
+      assert.equal(signedOut, true);
+      assert.equal(result.opened, "/");
+    }
   });
 
   test("a cookie the server rejects keeps Sign in for the page", async () => {

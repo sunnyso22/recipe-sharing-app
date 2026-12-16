@@ -14,7 +14,7 @@ import {
   signInFormSchema,
   signUpFormSchema,
 } from "@/lib/auth/form";
-import { safeReturnPath } from "@/lib/auth/policy";
+import { safeReturnPath, signOutDestination } from "@/lib/auth/policy";
 
 const checkYourEmail =
   "Check your email for a link to confirm it and sign in.";
@@ -92,11 +92,11 @@ const signUpAction = async (
   };
 };
 
-const signOutAction = async () => {
+const signOutAction = async (formData: FormData) => {
   await auth.api.signOut({
     headers: await requestHeaders(),
   });
-  redirect("/");
+  redirect(signOutDestination(formData.get("from")));
 };
 
 export { signInAction, signOutAction, signUpAction };

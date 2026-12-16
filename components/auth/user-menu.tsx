@@ -2,6 +2,7 @@
 
 import { Bookmark, BookOpen, ChevronDown, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { signOutAction } from "@/app/login/actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -13,11 +14,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { returnPathFor } from "@/lib/auth/policy";
 import { initialsFromName } from "@/lib/names";
 import { cookbookPath } from "@/lib/recipes/pagination";
 import { cn } from "@/lib/utils";
 
 const UserMenu = ({ name, userId }: { name: string; userId: string }) => {
+  const from = returnPathFor(usePathname(), useSearchParams());
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -50,6 +54,7 @@ const UserMenu = ({ name, userId }: { name: string; userId: string }) => {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action={signOutAction}>
+          <input type="hidden" name="from" value={from} />
           <DropdownMenuItem
             variant="destructive"
             className="w-full"

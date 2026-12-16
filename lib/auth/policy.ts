@@ -270,6 +270,24 @@ const decideAuthPage = (
 
 const publicCookbookPath = /^\/cookbook\/[^/]+$/;
 
+const isPublicCookbookPath = (pathname: string) => {
+  const path = normalizedPath(pathname);
+  return path === "/cookbook" || publicCookbookPath.test(path);
+};
+
+// A cookbook stays up when signed out, so sign-out can remain on that page.
+// A page that still requires a session, and every other page, opens home.
+const signOutDestination = (value: unknown) => {
+  const safe = safeReturnPath(value);
+  const url = parseLocalUrl(safe);
+
+  if (!url || !isPublicCookbookPath(url.pathname)) {
+    return "/";
+  }
+
+  return safe;
+};
+
 const requiresSession = (pathname: string) => {
   if (publicCookbookPath.test(pathname)) {
     return false;
@@ -335,6 +353,7 @@ export {
   returnPathFor,
   safeReturnPath,
   signInHref,
+  signOutDestination,
 };
 export type {
   AuthPage,
