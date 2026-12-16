@@ -9,7 +9,7 @@ const HeaderAccount = async () => {
     return <CurrentSignInLink />;
   }
 
-  return <UserMenu name={user.name} />;
+  return <UserMenu name={user.name} userId={user.id} />;
 };
 
 export { HeaderAccount };

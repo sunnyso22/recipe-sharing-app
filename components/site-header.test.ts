@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 
 import { beforeEach, describe, mock, test } from "bun:test";
-import { createElement, Suspense } from "react";
+import { act, createElement, Suspense } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
+
+import { installHappyDom } from "@/lib/test/install-happy-dom";
+import { materializeServer } from "@/lib/test/materialize-server";
+
+installHappyDom();
 
 const page: { pathname: string | null; search: string } = {
   pathname: null,
@@ -200,13 +206,77 @@ const pagesWithoutAReturnPath = [
   { pathname: "/reset-password", search: "token=abc" },
 ];
 
+let headerRoot: Root | null = null;
+
+const mountHeader = async () => {
+  if (headerRoot) {
+    await act(async () => {
+      headerRoot?.unmount();
+    });
+    headerRoot = null;
+  }
+
+  document.body.replaceChildren();
+  const header = await materializeServer(createElement(SiteHeader));
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  headerRoot = createRoot(container);
+
+  await act(async () => {
+    headerRoot?.render(header);
+  });
+};
+
+const openAccountMenu = async () => {
+  const trigger = document.querySelector("[data-slot='dropdown-menu-trigger']");
+  assert.ok(trigger instanceof HTMLButtonElement);
+
+  // Base UI opens this menu on mousedown. Happy DOM's click() does not fire one.
+  await act(async () => {
+    trigger.dispatchEvent(
+      new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
+    );
+    trigger.click();
+  });
+};
+
+// Earlier tests server-render this menu. Opening it in the DOM then warns
+// that two renderers touched its context. The href below is still the opened menu.
+const withoutRendererWarning = async (run: () => Promise<void>) => {
+  const reportError = console.error;
+  console.error = (...args: unknown[]) => {
+    const message = args.map(String).join(" ");
+
+    if (message.includes("multiple renderers concurrently")) {
+      return;
+    }
+
+    reportError(...args);
+  };
+
+  try {
+    await run();
+  } finally {
+    console.error = reportError;
+  }
+};
+
 describe("header Sign in", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     page.pathname = null;
     page.search = "";
     sessionLoading = true;
     signedInName = null;
     sessionRejected = false;
+
+    if (headerRoot) {
+      await act(async () => {
+        headerRoot?.unmount();
+      });
+      headerRoot = null;
+    }
+
+    document.body.replaceChildren();
   });
 
   test("before the page is known, the header offers no Sign in", () => {
@@ -347,6 +417,24 @@ describe("header Sign in", () => {
     const slot = signInSlot(await settledHeader());
     assert.equal(slot.includes("Sign in"), false);
     assert.match(slot, /Ada Lovelace/);
+  });
+
+  test("Cookbook in the dropdown opens the signed-in user's cookbook", async () => {
+    page.pathname = "/";
+    page.search = "";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    await withoutRendererWarning(async () => {
+      await mountHeader();
+      await openAccountMenu();
+    });
+
+    const cookbook = [...document.querySelectorAll("a")].find((anchor) =>
+      anchor.textContent?.includes("Cookbook"),
+    );
+    assert.ok(cookbook);
+    assert.equal(cookbook.getAttribute("href"), "/cookbook/user_ada");
   });
 
   test("a cookie the server rejects keeps Sign in for the page", async () => {

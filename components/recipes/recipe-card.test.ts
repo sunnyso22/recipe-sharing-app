@@ -188,6 +188,21 @@ test("a recipe card image fills the 3:2 frame", () => {
   assert.equal(html.includes("Crop"), false);
 });
 
+test("a recipe card does not link to a cookbook", () => {
+  const html = renderToStaticMarkup(
+    createElement(RecipeCard, {
+      id: 7,
+      title: "Tomato soup",
+      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
+      likeCount: 2,
+      liked: false,
+      bookmarked: false,
+    }),
+  );
+
+  assert.equal(html.includes('href="/cookbook/'), false);
+});
+
 test("a recipe card shows the title without cuisine, servings, or cook time", () => {
   const html = renderToStaticMarkup(
     createElement(RecipeCard, {

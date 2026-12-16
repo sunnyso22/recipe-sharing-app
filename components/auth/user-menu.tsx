@@ -16,7 +16,7 @@ import {
 import { initialsFromName } from "@/lib/names";
 import { cn } from "@/lib/utils";
 
-const UserMenu = ({ name }: { name: string }) => {
+const UserMenu = ({ name, userId }: { name: string; userId: string }) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -35,7 +35,7 @@ const UserMenu = ({ name }: { name: string }) => {
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-56">
-        <DropdownMenuItem render={<Link href="/cookbook" />}>
+        <DropdownMenuItem render={<Link href={`/cookbook/${userId}`} />}>
           <BookOpen />
           Cookbook
         </DropdownMenuItem>
