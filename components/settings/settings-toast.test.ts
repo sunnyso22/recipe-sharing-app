@@ -395,7 +395,7 @@ describe("settings toasts", () => {
   test("changing the password toasts Password updated. and the form line is gone", async () => {
     await renderSettings();
     await openTab("Password");
-    await submitNamed("Update password");
+    await submitNamed("Update");
     assertRing("current-password", ["new-password", "confirm-new-password"]);
 
     setFieldValue("current-password", "oldpass1");
@@ -405,7 +405,7 @@ describe("settings toasts", () => {
     let redirected = false;
 
     try {
-      await submitNamed("Update password");
+      await submitNamed("Update");
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (!message.startsWith("NEXT_REDIRECT:")) {
@@ -464,7 +464,7 @@ describe("settings toasts", () => {
     let redirected = "";
 
     try {
-      await submitNamed("Update password");
+      await submitNamed("Update");
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (!message.startsWith("NEXT_REDIRECT:")) {
@@ -511,9 +511,9 @@ describe("settings toasts", () => {
   test("a blank settings password stays in the form line and is not toasted", async () => {
     await renderSettings();
     await openTab("Password");
-    await submitNamed("Update password");
+    await submitNamed("Update");
 
-    assertFormLine("Enter your current password.", "Update password");
+    assertFormLine("Enter your current password.", "Update");
     assertRing("current-password", ["new-password", "confirm-new-password"]);
   });
 
@@ -523,9 +523,9 @@ describe("settings toasts", () => {
     setFieldValue("current-password", "oldpass1");
     setFieldValue("new-password", "longpass");
     setFieldValue("confirm-new-password", "otherpass");
-    await submitNamed("Update password");
+    await submitNamed("Update");
 
-    assertFormLine("Passwords do not match.", "Update password");
+    assertFormLine("Passwords do not match.", "Update");
     assertRing("confirm-new-password", ["current-password", "new-password"]);
   });
 
@@ -536,9 +536,9 @@ describe("settings toasts", () => {
     setFieldValue("current-password", "oldpass1");
     setFieldValue("new-password", "longpass");
     setFieldValue("confirm-new-password", "longpass");
-    await submitNamed("Update password");
+    await submitNamed("Update");
 
-    assertFormLine("Current password is incorrect.", "Update password");
+    assertFormLine("Current password is incorrect.", "Update");
     assertRing("current-password", ["new-password", "confirm-new-password"]);
     assert.equal(
       document.body.textContent?.includes("Choose a new password for this account."),
@@ -552,9 +552,9 @@ describe("settings toasts", () => {
     setFieldValue("current-password", "oldpass1");
     setFieldValue("new-password", "short");
     setFieldValue("confirm-new-password", "short");
-    await submitNamed("Update password");
+    await submitNamed("Update");
 
-    assertFormLine("Use at least 8 characters.", "Update password");
+    assertFormLine("Use at least 8 characters.", "Update");
     assertRing("new-password", ["current-password", "confirm-new-password"]);
   });
 
@@ -564,9 +564,9 @@ describe("settings toasts", () => {
     setFieldValue("current-password", "oldpass1");
     setFieldValue("new-password", "longpass");
     setFieldValue("confirm-new-password", "");
-    await submitNamed("Update password");
+    await submitNamed("Update");
 
-    assertFormLine("Confirm your password.", "Update password");
+    assertFormLine("Confirm your password.", "Update");
     assertRing("confirm-new-password", ["current-password", "new-password"]);
   });
 
@@ -576,9 +576,9 @@ describe("settings toasts", () => {
     setFieldValue("current-password", "p".repeat(129));
     setFieldValue("new-password", "longpass");
     setFieldValue("confirm-new-password", "longpass");
-    await submitNamed("Update password");
+    await submitNamed("Update");
 
-    assertFormLine("Use 128 characters or fewer.", "Update password");
+    assertFormLine("Use 128 characters or fewer.", "Update");
     assertRing("current-password", ["new-password", "confirm-new-password"]);
   });
 
@@ -589,29 +589,29 @@ describe("settings toasts", () => {
     setFieldValue("current-password", "oldpass1");
     setFieldValue("new-password", tooLong);
     setFieldValue("confirm-new-password", tooLong);
-    await submitNamed("Update password");
+    await submitNamed("Update");
 
-    assertFormLine("Use 128 characters or fewer.", "Update password");
+    assertFormLine("Use 128 characters or fewer.", "Update");
     assertRing("new-password", ["current-password", "confirm-new-password"]);
   });
 
   test("a display name over 80 characters stays in the form line and is not toasted", async () => {
     await renderSettings();
     setFieldValue("profile-display-name", "a".repeat(81));
-    await submitNamed("Save display name");
+    await submitNamed("Save");
 
-    assertFormLine("Use 80 characters or fewer.", "Save display name");
+    assertFormLine("Use 80 characters or fewer.", "Save");
     assertRing("profile-display-name", ["profile-email"]);
   });
 
   test("changing the display name toasts Display name updated. and the form line is gone", async () => {
     await renderSettings();
     setFieldValue("profile-display-name", "   ");
-    await submitNamed("Save display name");
+    await submitNamed("Save");
     assertRing("profile-display-name", ["profile-email"]);
 
     setFieldValue("profile-display-name", "Grace Hopper");
-    await submitNamed("Save display name");
+    await submitNamed("Save");
 
     const form = document.querySelector("form");
     assert.ok(form);
@@ -631,9 +631,9 @@ describe("settings toasts", () => {
   test("a blank display name stays in the form line and is not toasted", async () => {
     await renderSettings();
     setFieldValue("profile-display-name", "   ");
-    await submitNamed("Save display name");
+    await submitNamed("Save");
 
-    assertFormLine("Enter a display name.", "Save display name");
+    assertFormLine("Enter a display name.", "Save");
     assertRing("profile-display-name", ["profile-email"]);
     assert.equal(
       document.body.textContent?.includes("This is the name shown next to your recipes."),
@@ -645,7 +645,7 @@ describe("settings toasts", () => {
     rejectDisplayName = true;
     await renderSettings();
     setFieldValue("profile-display-name", "Grace Hopper");
-    await submitNamed("Save display name");
+    await submitNamed("Save");
 
     const form = document.querySelector("form");
     assert.ok(form);

@@ -207,7 +207,7 @@ const AuthForm = ({
             ) : signingIn ? (
               "Sign in"
             ) : (
-              "Create account"
+              "Sign up"
             )}
           </Button>
         </form>
