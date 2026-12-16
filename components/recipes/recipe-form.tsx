@@ -102,7 +102,7 @@ const cloneRecipeValues = (values: RecipeFormValues): RecipeFormValues => {
 const RecipeForm = ({
   action = createRecipeAction,
   defaultValues = emptyRecipe,
-  submitLabel = "Save recipe",
+  submitLabel = "Save",
   savedRecipeImage,
 }: {
   action?: (
@@ -280,6 +280,7 @@ const RecipeForm = ({
                   control={form.control}
                   name="cuisine"
                   label="Cuisine"
+                  placeholder="Italian"
                   maxLength={CUISINE_LIMIT}
                 />
                 <RecipeTextField

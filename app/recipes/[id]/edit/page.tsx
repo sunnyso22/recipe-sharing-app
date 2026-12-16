@@ -89,7 +89,7 @@ const EditRecipeForm = async ({
       key={recipe.updatedAt.toISOString()}
       action={updateRecipeAction.bind(null, recipe.id)}
       defaultValues={toFormValues(recipe)}
-      submitLabel="Update recipe"
+      submitLabel="Update"
       savedRecipeImage={{
         src: recipeImageAddress(recipe.id, recipe.imagePath),
         alt: recipe.title,

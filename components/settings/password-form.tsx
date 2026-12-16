@@ -102,7 +102,7 @@ const PasswordForm = () => {
             status="error"
           />
           <Button type="submit" className="w-fit" disabled={pending}>
-            {pending ? <Spinner /> : "Update password"}
+            {pending ? <Spinner /> : "Update"}
           </Button>
         </form>
       </CardContent>
