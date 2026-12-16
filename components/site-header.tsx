@@ -9,7 +9,7 @@ import { siteName } from "@/lib/site";
 
 const navItems = [
   { href: "/", label: "Home" },
-  { href: "/recipes", label: "Recipes" },
+  { href: "/recipes", label: "Explore" },
 ] as const;
 
 const SiteHeader = () => {

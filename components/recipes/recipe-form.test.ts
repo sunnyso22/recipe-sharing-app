@@ -90,6 +90,29 @@ const markup = () => {
   return renderToStaticMarkup(createElement(RecipeForm));
 };
 
+const editRecipeValues = (cuisine: string) => {
+  return {
+    title: "Tomato soup",
+    description: "A weeknight pot.",
+    cuisine,
+    servings: "4",
+    cookTime: "30 mins",
+    ingredients: [{ name: "Tomatoes", quantity: "4" }],
+    instructions: [{ description: "Simmer until thick." }],
+  };
+};
+
+const cuisineInputTag = (html: string) => {
+  const input = html.match(/<input\b(?=[^>]*\bid="cuisine")[^>]*>/);
+  assert.ok(input);
+  return input[0];
+};
+
+const inputAttribute = (tag: string, name: string) => {
+  const match = tag.match(new RegExp(`\\b${name}="([^"]*)"`));
+  return match?.[1] ?? "";
+};
+
 const control = (id: string) => {
   const element = document.getElementById(id);
 
@@ -274,6 +297,34 @@ describe("recipe form cuisine, servings, and cook time", () => {
     assert.equal(html.includes("seasonings"), false);
   });
 
+  test("the create form shows Italian as the cuisine placeholder", () => {
+    const html = markup();
+
+    assert.match(html, /id="cuisine"[^>]*placeholder="Italian"/);
+  });
+
+  test("the edit form shows Italian as the cuisine placeholder when cuisine is empty", () => {
+    const html = renderToStaticMarkup(
+      createElement(RecipeForm, {
+        defaultValues: editRecipeValues(""),
+      }),
+    );
+
+    assert.equal(inputAttribute(cuisineInputTag(html), "placeholder"), "Italian");
+  });
+
+  test("the edit form keeps a saved cuisine instead of the Italian placeholder", () => {
+    const html = renderToStaticMarkup(
+      createElement(RecipeForm, {
+        defaultValues: editRecipeValues("Thai"),
+      }),
+    );
+    const cuisine = cuisineInputTag(html);
+
+    assert.equal(inputAttribute(cuisine, "value"), "Thai");
+    assert.notEqual(inputAttribute(cuisine, "value"), "Italian");
+  });
+
   test("blank cuisine, servings, and cook time are rejected and not saved", async () => {
     const root = await renderForm();
     fillRecipe({});
@@ -282,6 +333,21 @@ describe("recipe form cuisine, servings, and cook time", () => {
     assert.match(text(), /Enter the cuisine\./);
     assert.match(text(), /Enter the servings\./);
     assert.match(text(), /Enter the cook time\./);
+    assert.deepEqual(submitted, []);
+  });
+
+  test("a blank cuisine is not saved as Italian", async () => {
+    const root = await renderForm();
+    fillRecipe({ servings: "4", cookTime: "30 mins" });
+    chooseRecipeImageFile(
+      new File([Uint8Array.from([0xff, 0xd8, 0xff])], "soup.jpg", {
+        type: "image/jpeg",
+      }),
+    );
+    await submitForm(root);
+
+    assert.match(text(), /Enter the cuisine\./);
+    assert.equal(control("cuisine").value, "");
     assert.deepEqual(submitted, []);
   });
 

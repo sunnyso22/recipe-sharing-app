@@ -106,9 +106,13 @@ const signInSlot = (html: string) => {
     /<nav aria-label="Main"[^>]*>([\s\S]*?)<\/nav>/,
   )?.[1];
   assert.ok(nav);
-  const recipes = nav.lastIndexOf(">Recipes</a>");
-  assert.ok(recipes >= 0);
-  return nav.slice(recipes + ">Recipes</a>".length);
+  const exploreLabel = ">Explore</a>";
+  const exploreAt = nav.lastIndexOf(exploreLabel);
+  assert.ok(exploreAt >= 0);
+  const anchorAt = nav.lastIndexOf("<a", exploreAt);
+  const exploreLink = nav.slice(anchorAt, exploreAt + exploreLabel.length);
+  assert.equal(exploreLink.match(/\bhref="([^"]*)"/)?.[1], "/recipes");
+  return nav.slice(exploreAt + exploreLabel.length);
 };
 
 const loginFormHtml = async (href: string) => {
