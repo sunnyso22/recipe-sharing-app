@@ -44,6 +44,14 @@ mock.module("@/lib/auth/session", () => ({
   }),
 }));
 
+mock.module("@/db/queries/accounts", () => ({
+  getCookbookOwner: async (userId: string) => ({
+    id: userId,
+    displayName: "Ada",
+  }),
+  getOwnerDisplayName: async () => "Ada",
+}));
+
 mock.module("@/db/queries/engagement", () => ({
   getEngagementByRecipeIds: async () =>
     new Map([[7, { likeCount: 2, liked: false, bookmarked: false }]]),
@@ -62,8 +70,16 @@ mock.module("@/db/queries/recipes", () => ({
 
 const { RecipeCard } = await import("@/components/recipes/recipe-card");
 const { default: Home } = await import("@/app/page");
-const { CookbookList } = await import("@/app/cookbook/page");
+const { default: OwnerCookbookPage } = await import(
+  "@/app/cookbook/[userId]/page"
+);
 const { BookmarkList } = await import("@/app/bookmarks/page");
+
+const ownerCookbook = () =>
+  createElement(OwnerCookbookPage, {
+    params: Promise.resolve({ userId: "user_ada" }),
+    searchParams: Promise.resolve({}),
+  });
 
 beforeEach(() => {
   listSource = "";
@@ -188,6 +204,21 @@ test("a recipe card image fills the 3:2 frame", () => {
   assert.equal(html.includes("Crop"), false);
 });
 
+test("a recipe card does not link to a cookbook", () => {
+  const html = renderToStaticMarkup(
+    createElement(RecipeCard, {
+      id: 7,
+      title: "Tomato soup",
+      imagePath: "11111111-1111-4111-8111-111111111111.jpg",
+      likeCount: 2,
+      liked: false,
+      bookmarked: false,
+    }),
+  );
+
+  assert.equal(html.includes('href="/cookbook/'), false);
+});
+
 test("a recipe card shows the title without cuisine, servings, or cook time", () => {
   const html = renderToStaticMarkup(
     createElement(RecipeCard, {
@@ -255,7 +286,7 @@ test("cookbook lists owned recipes", async () => {
   listSource = "";
   renderToStaticMarkup(
     await materializeServer(
-      createElement(CookbookList, { searchParams: Promise.resolve({}) }),
+      ownerCookbook(),
     ),
   );
 
@@ -270,7 +301,7 @@ const listPages = [
   ["home", createElement(Home, { searchParams: Promise.resolve({}) })],
   [
     "cookbook",
-    createElement(CookbookList, { searchParams: Promise.resolve({}) }),
+    ownerCookbook(),
   ],
   [
     "bookmarks",

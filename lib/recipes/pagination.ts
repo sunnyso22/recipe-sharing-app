@@ -6,7 +6,15 @@ const MAX_RECIPE_PAGE = 100;
 
 const MAX_RECIPE_OFFSET = (MAX_RECIPE_PAGE - 1) * RECIPE_PAGE_SIZE;
 
-type RecipeListPath = "/" | "/recipes" | "/cookbook" | "/bookmarks";
+type RecipeListPath =
+  | "/"
+  | "/recipes"
+  | `/cookbook/${string}`
+  | "/bookmarks";
+
+const cookbookPath = (userId: string): RecipeListPath => {
+  return `/cookbook/${userId}`;
+};
 
 type ParsedRecipePage =
   | { status: "page"; page: number }
@@ -208,6 +216,7 @@ const recipePageWindow = (
 };
 
 export {
+  cookbookPath,
   MAX_RECIPE_OFFSET,
   MAX_RECIPE_PAGE,
   readRecipePage,

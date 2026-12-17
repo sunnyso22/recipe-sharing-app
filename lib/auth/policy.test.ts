@@ -12,6 +12,7 @@ import {
   type SessionLookup,
   type SignedInUser,
   signInHref,
+  signOutDestination,
 } from "@/lib/auth/policy";
 
 describe("safeReturnPath", () => {
@@ -312,16 +313,9 @@ describe("decideGate", () => {
 
     const protectedPaths = [
       {
-        pathname: "/cookbook",
-        location: "/login?next=%2Fcookbook%3Ftag%3Dsoup%26tag%3Dquick",
-      },
-      {
-        pathname: "/cookbook/",
-        location: "/login?next=%2Fcookbook%3Ftag%3Dsoup%26tag%3Dquick",
-      },
-      {
-        pathname: "/cookbook/drafts",
-        location: "/login?next=%2Fcookbook%2Fdrafts%3Ftag%3Dsoup%26tag%3Dquick",
+        pathname: "/cookbook/user_sunny/notes",
+        location:
+          "/login?next=%2Fcookbook%2Fuser_sunny%2Fnotes%3Ftag%3Dsoup%26tag%3Dquick",
       },
       {
         pathname: "/bookmarks",
@@ -388,6 +382,73 @@ describe("decideGate", () => {
     expect(lookups).toBe(0);
   });
 
+  test("allows a cookbook named by a user id without sending a signed-out browser to sign-in", async () => {
+    let lookups = 0;
+    const countingLookup: SessionLookup = async () => {
+      lookups += 1;
+      return null;
+    };
+
+    for (const pathname of [
+      "/cookbook/user_sunny",
+      "/cookbook/user_sunny/",
+      "/cookbook/drafts",
+      "/cookbook/drafts/",
+    ]) {
+      const decision = await decideGate(
+        {
+          pathname,
+          search: "?q=soup",
+          headers: new Headers(),
+          hasCookie: false,
+        },
+        countingLookup,
+      );
+
+      expect(decision).toEqual({ action: "allow" });
+    }
+
+    expect(lookups).toBe(0);
+  });
+
+  test("allows /cookbook with no user id without sending a signed-out browser to sign-in", async () => {
+    let lookups = 0;
+    const countingLookup: SessionLookup = async () => {
+      lookups += 1;
+      return null;
+    };
+
+    for (const pathname of ["/cookbook", "/cookbook/"]) {
+      const decision = await decideGate(
+        {
+          pathname,
+          search: "?q=soup",
+          headers: new Headers(),
+          hasCookie: false,
+        },
+        countingLookup,
+      );
+
+      expect(decision).toEqual({ action: "allow" });
+    }
+
+    const rejectedLookup: SessionLookup = async () => {
+      throw new Error("Signature does not match either secret");
+    };
+    const rejected = await decideGate(
+      {
+        pathname: "/cookbook/",
+        search: "?q=soup&tag=a&tag=b",
+        headers: new Headers({ cookie: "session=bad" }),
+        hasCookie: true,
+      },
+      rejectedLookup,
+    );
+
+    expect(rejected).toEqual({ action: "allow" });
+    expect(lookups).toBe(0);
+  });
+
   test("allows sign-in and sign-up without calling session lookup when no cookie is present", async () => {
     let lookups = 0;
     const countingLookup: SessionLookup = async () => {
@@ -429,7 +490,7 @@ describe("decideGate", () => {
     };
     const rejected = await decideGate(
       {
-        pathname: "/cookbook/",
+        pathname: "/cookbook/user/extra",
         search: "?q=soup&tag=a&tag=b",
         headers: new Headers({ cookie: "session=bad" }),
         hasCookie: true,
@@ -438,7 +499,8 @@ describe("decideGate", () => {
     );
     expect(rejected).toEqual({
       action: "redirect",
-      location: "/login?next=%2Fcookbook%3Fq%3Dsoup%26tag%3Da%26tag%3Db",
+      location:
+        "/login?next=%2Fcookbook%2Fuser%2Fextra%3Fq%3Dsoup%26tag%3Da%26tag%3Db",
     });
 
     const unverifiedLookup: SessionLookup = async () => ({
@@ -569,6 +631,11 @@ describe("decideGate", () => {
       "/recipes",
       "/recipes/42",
       "/recipes/42/edit/extra",
+      "/cookbook",
+      "/cookbook/",
+      "/cookbook/user_sunny",
+      "/cookbook/user_sunny/",
+      "/cookbook/drafts",
       "/cookbook-other",
       "/forgot-password",
       "/reset-password",
@@ -589,6 +656,39 @@ describe("decideGate", () => {
     }
 
     expect(lookups).toBe(0);
+  });
+});
+
+describe("signOutDestination", () => {
+  test("stays on a cookbook, including its search and page", () => {
+    expect(signOutDestination("/cookbook/user_ada?q=soup&page=2")).toBe(
+      "/cookbook/user_ada?q=soup&page=2",
+    );
+    expect(signOutDestination("/cookbook/user_other?q=stew")).toBe(
+      "/cookbook/user_other?q=stew",
+    );
+    expect(signOutDestination("/cookbook/user_ada/")).toBe(
+      "/cookbook/user_ada/",
+    );
+    expect(signOutDestination("/cookbook")).toBe("/cookbook");
+    expect(signOutDestination("/cookbook/")).toBe("/cookbook/");
+    expect(signOutDestination("/cookbook?q=soup")).toBe("/cookbook?q=soup");
+  });
+
+  test("opens home from a session page, a recipe, and any other public page", () => {
+    expect(signOutDestination("/bookmarks")).toBe("/");
+    expect(signOutDestination("/bookmarks?q=soup")).toBe("/");
+    expect(signOutDestination("/settings")).toBe("/");
+    expect(signOutDestination("/recipes/new")).toBe("/");
+    expect(signOutDestination("/recipes/42/edit")).toBe("/");
+    expect(signOutDestination("/recipes/42")).toBe("/");
+    expect(signOutDestination("/recipes")).toBe("/");
+    expect(signOutDestination("/")).toBe("/");
+    expect(signOutDestination("/cookbook/user/extra")).toBe("/");
+    expect(signOutDestination(null)).toBe("/");
+    expect(signOutDestination("https://evil.example/cookbook/user_ada")).toBe(
+      "/",
+    );
   });
 });
 

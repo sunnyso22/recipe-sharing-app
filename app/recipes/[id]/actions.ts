@@ -7,6 +7,7 @@ import { deleteRecipe, getRecipeByParam } from "@/db/queries/recipes";
 import { getSignedInUser, requireSignedInUser } from "@/lib/auth/session";
 import { parseRecipeId } from "@/lib/recipes";
 import { discardRecipeImage } from "@/lib/recipes/image-store";
+import { cookbookPath } from "@/lib/recipes/pagination";
 import { revalidateRecipe } from "@/lib/recipes/revalidate";
 import { queueToast } from "@/lib/toast";
 
@@ -64,7 +65,7 @@ const deleteRecipeAction = async (
 
   revalidateRecipe(recipeId);
   await queueToast("Recipe deleted.");
-  redirect("/cookbook");
+  redirect(cookbookPath(user.id));
 };
 
 type EngagementState = {

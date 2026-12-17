@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -14,13 +15,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getRecipeAuthorName } from "@/db/queries/accounts";
+import { getOwnerDisplayName } from "@/db/queries/accounts";
 import { getRecipeEngagement } from "@/db/queries/engagement";
 import { getRecipeByParam, type RecipeDetails } from "@/db/queries/recipes";
 import { returnPathFor } from "@/lib/auth/policy";
 import { getSignedInUser } from "@/lib/auth/session";
 import { initialsFromName } from "@/lib/names";
 import { recipeImageAddress } from "@/lib/recipes/image";
+import { cookbookPath } from "@/lib/recipes/pagination";
 
 const RecipeEngagementLoader = async ({
   recipeId,
@@ -57,7 +59,7 @@ const RecipeDetail = async ({
     notFound();
   }
 
-  const authorName = await getRecipeAuthorName(recipe.userId);
+  const displayName = await getOwnerDisplayName(recipe.userId);
 
   return (
     <article className="flex flex-col gap-10">
@@ -76,14 +78,17 @@ const RecipeDetail = async ({
             {recipe.description}
           </p>
           <div className="mt-auto flex items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-2 pe-8">
+            <Link
+              href={cookbookPath(recipe.userId)}
+              className="flex min-w-0 items-center gap-2 pe-8"
+            >
               <Avatar aria-hidden>
                 <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
-                  {initialsFromName(authorName)}
+                  {initialsFromName(displayName)}
                 </AvatarFallback>
               </Avatar>
-              <p className="min-w-0 truncate text-sm">{authorName}</p>
-            </div>
+              <p className="min-w-0 truncate text-sm">{displayName}</p>
+            </Link>
             <Suspense fallback={<RecipeEngagementFallback />}>
               <RecipeEngagementLoader
                 recipeId={recipe.id}
