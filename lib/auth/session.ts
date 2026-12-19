@@ -20,7 +20,7 @@ import {
 type AsyncReturnQuery = ReturnQuery | Promise<ReturnQuery>;
 
 type RequireSignedOut = {
-  (page: "/signup"): Promise<void>;
+  (page: "/signup" | "/forgot-password" | "/reset-password"): Promise<void>;
   (
     page: "/login",
     searchParams?: AsyncReturnQuery | null,
