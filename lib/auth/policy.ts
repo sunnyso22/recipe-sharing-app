@@ -24,7 +24,7 @@ type ReturnQuery =
   | QueryParamsLike
   | Record<string, string | readonly string[] | undefined>;
 
-type AuthPage = "/login" | "/signup";
+type AuthPage = "/login" | "/signup" | "/forgot-password" | "/reset-password";
 
 type AuthPageDecision =
   | { action: "redirect"; location: string }
@@ -94,7 +94,7 @@ const normalizedPath = (pathname: string) => {
   return trimmed.length === 0 ? "/" : trimmed;
 };
 
-const isAuthPagePath = (pathname: string) => {
+const isAuthPagePath = (pathname: string): pathname is AuthPage => {
   const path = normalizedPath(pathname);
 
   return (
@@ -250,7 +250,11 @@ const decideAuthPage = (
   user: SignedInUser | null,
   query?: ReturnQuery | null,
 ): AuthPageDecision => {
-  if (page === "/signup") {
+  if (
+    page === "/signup" ||
+    page === "/forgot-password" ||
+    page === "/reset-password"
+  ) {
     return user
       ? { action: "redirect", location: "/" }
       : { action: "render", returnPath: undefined };
@@ -270,22 +274,100 @@ const decideAuthPage = (
 
 const publicCookbookPath = /^\/cookbook\/[^/]+$/;
 
-const isPublicCookbookPath = (pathname: string) => {
-  const path = normalizedPath(pathname);
-  return path === "/cookbook" || publicCookbookPath.test(path);
+const isHomePath = (pathname: string) => {
+  return normalizedPath(pathname) === "/";
 };
 
-// A cookbook stays up when signed out, so sign-out can remain on that page.
-// A page that still requires a session, and every other page, opens home.
+const isExplorePath = (pathname: string) => {
+  return normalizedPath(pathname) === "/recipes";
+};
+
+const publicRecipePath = /^\/recipes\/[^/]+$/;
+
+const isPublicRecipePath = (pathname: string) => {
+  const path = normalizedPath(pathname);
+  return publicRecipePath.test(path) && path !== "/recipes/new";
+};
+
+// Home, Explore, a recipe address, and a cookbook named by a user id stay up
+// when signed out, so sign-out can remain on those pages. A missing page, a
+// page that still requires a session, and every other page, opens home.
 const signOutDestination = (value: unknown) => {
   const safe = safeReturnPath(value);
   const url = parseLocalUrl(safe);
 
-  if (!url || !isPublicCookbookPath(url.pathname)) {
+  if (!url) {
     return "/";
   }
 
-  return safe;
+  if (
+    isHomePath(url.pathname) ||
+    isExplorePath(url.pathname) ||
+    isPublicRecipePath(url.pathname) ||
+    publicCookbookPath.test(normalizedPath(url.pathname))
+  ) {
+    return safe;
+  }
+
+  return "/";
+};
+
+const decodedPathSegment = (value: string) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+};
+
+type SignOutPlan = {
+  destination: string;
+  recipeId: string | null;
+  cookbookUserId: string | null;
+};
+
+const signOutPlan = (value: unknown): SignOutPlan => {
+  const destination = signOutDestination(value);
+
+  if (destination === "/") {
+    return { destination, recipeId: null, cookbookUserId: null };
+  }
+
+  const url = parseLocalUrl(destination);
+
+  if (!url) {
+    return { destination: "/", recipeId: null, cookbookUserId: null };
+  }
+
+  const path = normalizedPath(url.pathname);
+
+  if (isPublicRecipePath(path)) {
+    return {
+      destination,
+      recipeId: path.slice("/recipes/".length),
+      cookbookUserId: null,
+    };
+  }
+
+  if (publicCookbookPath.test(path)) {
+    const cookbookUserId = decodedPathSegment(path.slice("/cookbook/".length));
+
+    if (!cookbookUserId) {
+      return { destination: "/", recipeId: null, cookbookUserId: null };
+    }
+
+    return { destination, recipeId: null, cookbookUserId };
+  }
+
+  return { destination, recipeId: null, cookbookUserId: null };
+};
+
+const destinationAfterSignOut = (plan: SignOutPlan, exists: boolean) => {
+  if (plan.recipeId || plan.cookbookUserId) {
+    return exists ? plan.destination : "/";
+  }
+
+  return plan.destination;
 };
 
 const requiresSession = (pathname: string) => {
@@ -325,7 +407,7 @@ const decideGate = async (
     return { action: "allow" };
   }
 
-  if (path === "/login" || path === "/signup") {
+  if (isAuthPagePath(path)) {
     if (!input.hasCookie) {
       return { action: "allow" };
     }
@@ -347,6 +429,7 @@ export {
   confirmedSignInMessage,
   decideAuthPage,
   decideGate,
+  destinationAfterSignOut,
   expiredResetMessage,
   forgotPasswordPath,
   resolveSignedInUser,
@@ -354,6 +437,7 @@ export {
   safeReturnPath,
   signInHref,
   signOutDestination,
+  signOutPlan,
 };
 export type {
   AuthPage,

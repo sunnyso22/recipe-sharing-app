@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { getCookbookOwner } from "@/db/queries/accounts";
+import { getRecipeByParam } from "@/db/queries/recipes";
 import { auth } from "@/lib/auth/auth";
 import {
   authFormError,
@@ -14,7 +16,11 @@ import {
   signInFormSchema,
   signUpFormSchema,
 } from "@/lib/auth/form";
-import { safeReturnPath, signOutDestination } from "@/lib/auth/policy";
+import {
+  destinationAfterSignOut,
+  safeReturnPath,
+  signOutPlan,
+} from "@/lib/auth/policy";
 
 const checkYourEmail =
   "Check your email for a link to confirm it and sign in.";
@@ -92,11 +98,29 @@ const signUpAction = async (
   };
 };
 
+const destinationAfterSignOutLookup = async (
+  from: FormDataEntryValue | null,
+) => {
+  const plan = signOutPlan(from);
+
+  if (plan.recipeId) {
+    const recipe = await getRecipeByParam(plan.recipeId);
+    return destinationAfterSignOut(plan, recipe !== null);
+  }
+
+  if (plan.cookbookUserId) {
+    const owner = await getCookbookOwner(plan.cookbookUserId);
+    return destinationAfterSignOut(plan, owner !== null);
+  }
+
+  return destinationAfterSignOut(plan, true);
+};
+
 const signOutAction = async (formData: FormData) => {
   await auth.api.signOut({
     headers: await requestHeaders(),
   });
-  redirect(signOutDestination(formData.get("from")));
+  redirect(await destinationAfterSignOutLookup(formData.get("from")));
 };
 
 export { signInAction, signOutAction, signUpAction };

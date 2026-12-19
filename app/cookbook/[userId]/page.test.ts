@@ -259,37 +259,47 @@ test("a cookbook card like is the signed-in viewer's and has no bookmark", async
   assert.equal(signedOut.includes("Unlike this recipe"), false);
 });
 
-test("a user id that does not belong to a user shows cookbook not found", async () => {
+test("a user id that does not belong to a user shows Page not found when signed in and when signed out", async () => {
   owner = null;
 
   const metadata = await generateMetadata(pageProps("user_missing"));
 
-  assert.equal(metadata.title, "Cookbook not found");
+  assert.equal(metadata.title, "Page not found");
 
-  let rendered = false;
+  for (const signedIn of [false, true]) {
+    viewer = signedIn
+      ? {
+          id: "user_ada",
+          email: "ada@example.com",
+          name: "Ada Lovelace",
+        }
+      : null;
 
-  try {
-    renderToStaticMarkup(
-      await materializeServer(
-        createElement(OwnerCookbookPage, pageProps("user_missing")),
-      ),
-    );
-    rendered = true;
-  } catch (error) {
-    assert.ok(error instanceof Error);
-    assert.equal(error.message, "NEXT_NOT_FOUND");
+    let rendered = false;
+
+    try {
+      renderToStaticMarkup(
+        await materializeServer(
+          createElement(OwnerCookbookPage, pageProps("user_missing")),
+        ),
+      );
+      rendered = true;
+    } catch (error) {
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, "NEXT_NOT_FOUND");
+    }
+
+    assert.equal(rendered, false);
   }
 
-  assert.equal(rendered, false);
+  const { default: NotFound } = await import("@/app/not-found");
+  const html = renderToStaticMarkup(createElement(NotFound));
 
-  const { default: CookbookNotFound } = await import("@/app/cookbook/not-found");
-  const html = renderToStaticMarkup(createElement(CookbookNotFound));
-
-  assert.match(html, /<h1\b[^>]*>Cookbook not found<\/h1>/);
-  assert.equal(html.includes("That cookbook is not in the collection."), true);
-  assert.match(html, /href="\/recipes"/);
-  assert.match(html, />\s*Explore\s*</);
-  assert.equal(html.includes("All recipes"), false);
-  assert.equal(html.includes("Back home"), false);
+  assert.match(html, /<h1\b[^>]*>Page not found<\/h1>/);
+  assert.equal(html.includes("That page is not part of Cookery."), true);
+  assert.match(html, /href="\/"/);
+  assert.match(html, />\s*Back home\s*</);
+  assert.equal(html.includes("Cookbook not found"), false);
+  assert.equal(html.includes("Recipe not found"), false);
   assert.equal(html.includes("Unknown"), false);
 });

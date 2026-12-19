@@ -61,6 +61,23 @@ mock.module("next/headers", () => ({
   headers: async () => new Headers(),
 }));
 
+const existingRecipes = new Set(["42"]);
+const existingCookbooks = new Set(["user_ada", "user_other"]);
+
+mock.module("@/db/queries/recipes", () => ({
+  getRecipeByParam: async (id: string) => {
+    return existingRecipes.has(id) ? { id: Number(id) } : null;
+  },
+}));
+
+mock.module("@/db/queries/accounts", () => ({
+  getCookbookOwner: async (userId: string) => {
+    return existingCookbooks.has(userId)
+      ? { id: userId, displayName: "Owner" }
+      : null;
+  },
+}));
+
 mock.module("@/lib/auth/auth", () => ({
   auth: {
     api: {
@@ -496,7 +513,93 @@ describe("header Sign in", () => {
     assert.equal(result.opened, "/cookbook/user_ada");
   });
 
-  test("signing out from bookmarks, a recipe edit, or a recipe opens home", async () => {
+  test("signing out from home stays on home, search and page included", async () => {
+    page.pathname = "/";
+    page.search = "q=soup&page=2";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.from, "/?q=soup&page=2");
+    assert.equal(result.opened, "/?q=soup&page=2");
+  });
+
+  test("signing out from Explore stays on Explore, search and page included", async () => {
+    page.pathname = "/recipes";
+    page.search = "q=soup&page=2";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.from, "/recipes?q=soup&page=2");
+    assert.equal(result.opened, "/recipes?q=soup&page=2");
+  });
+
+  test("signing out from a recipe that exists stays on that recipe", async () => {
+    page.pathname = "/recipes/42";
+    page.search = "";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.opened, "/recipes/42");
+  });
+
+  test("signing out from a missing recipe opens home", async () => {
+    page.pathname = "/recipes/99";
+    page.search = "";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.opened, "/");
+  });
+
+  test("signing out from /cookbook with no user id opens home", async () => {
+    page.pathname = "/cookbook";
+    page.search = "q=soup";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.opened, "/");
+  });
+
+  test("signing out from an unknown address opens home", async () => {
+    page.pathname = "/missing-page";
+    page.search = "";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.opened, "/");
+  });
+
+  test("signing out from an unknown cookbook opens home", async () => {
+    page.pathname = "/cookbook/user_missing";
+    page.search = "q=soup";
+    sessionLoading = false;
+    signedInName = "Ada Lovelace";
+
+    const result = await signOutFromMenu();
+
+    assert.equal(signedOut, true);
+    assert.equal(result.opened, "/");
+  });
+
+  test("signing out from bookmarks, settings, a new recipe, or a recipe edit opens home", async () => {
     sessionLoading = false;
     signedInName = "Ada Lovelace";
 
@@ -505,7 +608,6 @@ describe("header Sign in", () => {
       { pathname: "/settings", search: "" },
       { pathname: "/recipes/new", search: "" },
       { pathname: "/recipes/42/edit", search: "" },
-      { pathname: "/recipes/42", search: "" },
     ]) {
       page.pathname = current.pathname;
       page.search = current.search;

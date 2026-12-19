@@ -294,6 +294,27 @@ describe("decideAuthPage", () => {
       returnPath: undefined,
     });
   });
+
+  test("sends a signed-in browser on forgot password home even when a return path is present", () => {
+    expect(
+      decideAuthPage("/forgot-password", signedInAda, { next: "/cookbook" }),
+    ).toEqual({
+      action: "redirect",
+      location: "/",
+    });
+  });
+
+  test("sends a signed-in browser on reset password home even when a return path is present", () => {
+    expect(
+      decideAuthPage("/reset-password", signedInAda, {
+        next: "/cookbook",
+        token: "live-token",
+      }),
+    ).toEqual({
+      action: "redirect",
+      location: "/",
+    });
+  });
 });
 
 const verifiedSessionLookup: SessionLookup = async () => ({
@@ -449,14 +470,23 @@ describe("decideGate", () => {
     expect(lookups).toBe(0);
   });
 
-  test("allows sign-in and sign-up without calling session lookup when no cookie is present", async () => {
+  test("allows sign-in, sign-up, forgot password, and reset password without calling session lookup when no cookie is present", async () => {
     let lookups = 0;
     const countingLookup: SessionLookup = async () => {
       lookups += 1;
       return null;
     };
 
-    for (const pathname of ["/login", "/login/", "/signup", "/signup/"]) {
+    for (const pathname of [
+      "/login",
+      "/login/",
+      "/signup",
+      "/signup/",
+      "/forgot-password",
+      "/forgot-password/",
+      "/reset-password",
+      "/reset-password/",
+    ]) {
       const decision = await decideGate(
         {
           pathname,
@@ -567,7 +597,7 @@ describe("decideGate", () => {
     });
   });
 
-  test("verifies a present cookie on sign-in and sign-up", async () => {
+  test("verifies a present cookie on sign-in, sign-up, forgot password, and reset password", async () => {
     expect(
       await decideGate(
         {
@@ -598,6 +628,36 @@ describe("decideGate", () => {
       location: "/",
     });
 
+    expect(
+      await decideGate(
+        {
+          pathname: "/forgot-password",
+          search: "",
+          headers: new Headers({ cookie: "session=valid" }),
+          hasCookie: true,
+        },
+        verifiedSessionLookup,
+      ),
+    ).toEqual({
+      action: "redirect",
+      location: "/",
+    });
+
+    expect(
+      await decideGate(
+        {
+          pathname: "/reset-password",
+          search: "?token=live-token",
+          headers: new Headers({ cookie: "session=valid" }),
+          hasCookie: true,
+        },
+        verifiedSessionLookup,
+      ),
+    ).toEqual({
+      action: "redirect",
+      location: "/",
+    });
+
     const rejectedLookup: SessionLookup = async () => {
       throw new Error("does not match either");
     };
@@ -610,6 +670,59 @@ describe("decideGate", () => {
           hasCookie: true,
         },
         rejectedLookup,
+      ),
+    ).toEqual({ action: "allow" });
+
+    expect(
+      await decideGate(
+        {
+          pathname: "/forgot-password",
+          search: "",
+          headers: new Headers({ cookie: "session=bad" }),
+          hasCookie: true,
+        },
+        rejectedLookup,
+      ),
+    ).toEqual({ action: "allow" });
+
+    expect(
+      await decideGate(
+        {
+          pathname: "/reset-password",
+          search: "?token=live-token",
+          headers: new Headers({ cookie: "session=bad" }),
+          hasCookie: true,
+        },
+        rejectedLookup,
+      ),
+    ).toEqual({ action: "allow" });
+
+    const unverifiedLookup: SessionLookup = async () => ({
+      user: {
+        ...signedInAda,
+        emailVerified: false,
+      },
+    });
+    expect(
+      await decideGate(
+        {
+          pathname: "/forgot-password",
+          search: "",
+          headers: new Headers({ cookie: "session=unverified" }),
+          hasCookie: true,
+        },
+        unverifiedLookup,
+      ),
+    ).toEqual({ action: "allow" });
+    expect(
+      await decideGate(
+        {
+          pathname: "/reset-password",
+          search: "?token=live-token",
+          headers: new Headers({ cookie: "session=unverified" }),
+          hasCookie: true,
+        },
+        unverifiedLookup,
       ),
     ).toEqual({ action: "allow" });
   });
@@ -637,8 +750,6 @@ describe("decideGate", () => {
       "/cookbook/user_sunny/",
       "/cookbook/drafts",
       "/cookbook-other",
-      "/forgot-password",
-      "/reset-password",
     ];
 
     for (const pathname of publicPaths) {
@@ -660,6 +771,22 @@ describe("decideGate", () => {
 });
 
 describe("signOutDestination", () => {
+  test("stays on home, including its search and page", () => {
+    expect(signOutDestination("/")).toBe("/");
+    expect(signOutDestination("/?q=soup&page=2")).toBe("/?q=soup&page=2");
+  });
+
+  test("stays on Explore, including its search and page", () => {
+    expect(signOutDestination("/recipes")).toBe("/recipes");
+    expect(signOutDestination("/recipes?q=soup&page=2")).toBe(
+      "/recipes?q=soup&page=2",
+    );
+  });
+
+  test("stays on a recipe address", () => {
+    expect(signOutDestination("/recipes/42")).toBe("/recipes/42");
+  });
+
   test("stays on a cookbook, including its search and page", () => {
     expect(signOutDestination("/cookbook/user_ada?q=soup&page=2")).toBe(
       "/cookbook/user_ada?q=soup&page=2",
@@ -670,21 +797,19 @@ describe("signOutDestination", () => {
     expect(signOutDestination("/cookbook/user_ada/")).toBe(
       "/cookbook/user_ada/",
     );
-    expect(signOutDestination("/cookbook")).toBe("/cookbook");
-    expect(signOutDestination("/cookbook/")).toBe("/cookbook/");
-    expect(signOutDestination("/cookbook?q=soup")).toBe("/cookbook?q=soup");
   });
 
-  test("opens home from a session page, a recipe, and any other public page", () => {
+  test("opens home from a session page and any other public page", () => {
     expect(signOutDestination("/bookmarks")).toBe("/");
     expect(signOutDestination("/bookmarks?q=soup")).toBe("/");
     expect(signOutDestination("/settings")).toBe("/");
     expect(signOutDestination("/recipes/new")).toBe("/");
     expect(signOutDestination("/recipes/42/edit")).toBe("/");
-    expect(signOutDestination("/recipes/42")).toBe("/");
-    expect(signOutDestination("/recipes")).toBe("/");
-    expect(signOutDestination("/")).toBe("/");
+    expect(signOutDestination("/cookbook")).toBe("/");
+    expect(signOutDestination("/cookbook/")).toBe("/");
+    expect(signOutDestination("/cookbook?q=soup")).toBe("/");
     expect(signOutDestination("/cookbook/user/extra")).toBe("/");
+    expect(signOutDestination("/missing-page")).toBe("/");
     expect(signOutDestination(null)).toBe("/");
     expect(signOutDestination("https://evil.example/cookbook/user_ada")).toBe(
       "/",
