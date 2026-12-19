@@ -24,7 +24,7 @@ type ReturnQuery =
   | QueryParamsLike
   | Record<string, string | readonly string[] | undefined>;
 
-type AuthPage = "/login" | "/signup";
+type AuthPage = "/login" | "/signup" | "/forgot-password" | "/reset-password";
 
 type AuthPageDecision =
   | { action: "redirect"; location: string }
@@ -250,7 +250,11 @@ const decideAuthPage = (
   user: SignedInUser | null,
   query?: ReturnQuery | null,
 ): AuthPageDecision => {
-  if (page === "/signup") {
+  if (
+    page === "/signup" ||
+    page === "/forgot-password" ||
+    page === "/reset-password"
+  ) {
     return user
       ? { action: "redirect", location: "/" }
       : { action: "render", returnPath: undefined };
@@ -325,7 +329,12 @@ const decideGate = async (
     return { action: "allow" };
   }
 
-  if (path === "/login" || path === "/signup") {
+  if (
+    path === "/login" ||
+    path === "/signup" ||
+    path === "/forgot-password" ||
+    path === "/reset-password"
+  ) {
     if (!input.hasCookie) {
       return { action: "allow" };
     }

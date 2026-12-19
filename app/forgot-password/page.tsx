@@ -4,6 +4,7 @@ import { AuthFormFallback } from "@/components/auth/auth-form";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { PageMain } from "@/components/page-main";
 import { expiredResetMessage } from "@/lib/auth/policy";
+import { requireSignedOut } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Reset password",
@@ -14,6 +15,8 @@ const ForgotPasswordRequest = async ({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) => {
+  await requireSignedOut("/forgot-password");
+
   const params = await searchParams;
   const notice = params.error === "expired" ? expiredResetMessage : undefined;
 

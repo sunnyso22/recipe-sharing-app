@@ -110,7 +110,9 @@ mock.module("@/lib/auth/auth", () => ({
   auth: {
     api: {
       getSession: async ({ headers: requestHeaders }: { headers: Headers }) => {
-        if (sessionFrom(requestHeaders.get("cookie") ?? "") !== liveSession) {
+        const token = sessionFrom(requestHeaders.get("cookie") ?? "");
+
+        if (!token || token !== liveSession) {
           return null;
         }
 
