@@ -28,7 +28,7 @@ export const generateMetadata = async ({
   const owner = await getCookbookOwner(userId);
 
   if (!owner) {
-    return { title: "Cookbook not found" };
+    return { title: "Page not found" };
   }
 
   return { title: { absolute: cookbookTitle(owner.displayName) } };

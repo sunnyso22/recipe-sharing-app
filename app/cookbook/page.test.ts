@@ -53,16 +53,14 @@ mock.module("@/db/queries/recipes", () => ({
 }));
 
 const { default: CookbookPage } = await import("@/app/cookbook/page");
-const { default: CookbookNotFound, metadata } = await import(
-  "@/app/cookbook/not-found"
-);
+const { default: CookbookNotFound, metadata } = await import("@/app/not-found");
 
 beforeEach(() => {
   redirectedTo = "";
   viewer = null;
 });
 
-test("a cookbook with no user id shows cookbook not found when signed in and when signed out", async () => {
+test("a cookbook with no user id shows Page not found when signed in and when signed out", async () => {
   for (const signedIn of [false, true]) {
     viewer = signedIn
       ? {
@@ -93,12 +91,14 @@ test("a cookbook with no user id shows cookbook not found when signed in and whe
     assert.equal(redirectedTo, "");
   }
 
-  assert.equal(metadata.title, "Cookbook not found");
+  assert.equal(metadata.title, "Page not found");
 
   const html = renderToStaticMarkup(createElement(CookbookNotFound));
 
-  assert.match(html, /<h1\b[^>]*>Cookbook not found<\/h1>/);
-  assert.equal(html.includes("That cookbook is not in the collection."), true);
-  assert.match(html, /href="\/recipes"/);
-  assert.match(html, />\s*Explore\s*</);
+  assert.match(html, /<h1\b[^>]*>Page not found<\/h1>/);
+  assert.equal(html.includes("That page is not part of Cookery."), true);
+  assert.match(html, /href="\/"/);
+  assert.match(html, />\s*Back home\s*</);
+  assert.equal(html.includes("Cookbook not found"), false);
+  assert.equal(html.includes("Recipe not found"), false);
 });
