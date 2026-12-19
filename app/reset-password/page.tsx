@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { expiredResetMessage } from "@/lib/auth/policy";
 import { liveReset } from "@/lib/auth/reset-record";
+import { requireSignedOut } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Choose a new password",
@@ -56,6 +57,8 @@ const ResetPasswordRequest = async ({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) => {
+  await requireSignedOut("/reset-password");
+
   const params = await searchParams;
   const token = typeof params.token === "string" ? params.token : "";
   const live = await liveReset(token);
