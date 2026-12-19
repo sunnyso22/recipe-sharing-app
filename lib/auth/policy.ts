@@ -274,22 +274,42 @@ const decideAuthPage = (
 
 const publicCookbookPath = /^\/cookbook\/[^/]+$/;
 
-const isPublicCookbookPath = (pathname: string) => {
-  const path = normalizedPath(pathname);
-  return path === "/cookbook" || publicCookbookPath.test(path);
+const isHomePath = (pathname: string) => {
+  return normalizedPath(pathname) === "/";
 };
 
-// A cookbook stays up when signed out, so sign-out can remain on that page.
-// A page that still requires a session, and every other page, opens home.
+const isExplorePath = (pathname: string) => {
+  return normalizedPath(pathname) === "/recipes";
+};
+
+const publicRecipePath = /^\/recipes\/[^/]+$/;
+
+const isPublicRecipePath = (pathname: string) => {
+  const path = normalizedPath(pathname);
+  return publicRecipePath.test(path) && path !== "/recipes/new";
+};
+
+// Home, Explore, a recipe address, and a cookbook named by a user id stay up
+// when signed out, so sign-out can remain on those pages. A missing page, a
+// page that still requires a session, and every other page, opens home.
 const signOutDestination = (value: unknown) => {
   const safe = safeReturnPath(value);
   const url = parseLocalUrl(safe);
 
-  if (!url || !isPublicCookbookPath(url.pathname)) {
+  if (!url) {
     return "/";
   }
 
-  return safe;
+  if (
+    isHomePath(url.pathname) ||
+    isExplorePath(url.pathname) ||
+    isPublicRecipePath(url.pathname) ||
+    publicCookbookPath.test(normalizedPath(url.pathname))
+  ) {
+    return safe;
+  }
+
+  return "/";
 };
 
 const requiresSession = (pathname: string) => {

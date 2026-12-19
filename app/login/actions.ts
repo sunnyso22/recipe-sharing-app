@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { getCookbookOwner } from "@/db/queries/accounts";
+import { getRecipeByParam } from "@/db/queries/recipes";
 import { auth } from "@/lib/auth/auth";
 import {
   authFormError,
@@ -92,11 +94,55 @@ const signUpAction = async (
   };
 };
 
+const pathSegment = (pathname: string, pattern: RegExp) => {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return path.match(pattern)?.[1] ?? null;
+};
+
+const decodedSegment = (value: string) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+};
+
+const destinationAfterSignOut = async (from: FormDataEntryValue | null) => {
+  const destination = signOutDestination(from);
+
+  if (destination === "/") {
+    return "/";
+  }
+
+  const pathname = new URL(destination, "http://localhost").pathname;
+  const recipeId = pathSegment(pathname, /^\/recipes\/([^/]+)$/);
+
+  if (recipeId && recipeId !== "new") {
+    const recipe = await getRecipeByParam(recipeId);
+    return recipe ? destination : "/";
+  }
+
+  const userId = pathSegment(pathname, /^\/cookbook\/([^/]+)$/);
+
+  if (userId) {
+    const decoded = decodedSegment(userId);
+
+    if (!decoded) {
+      return "/";
+    }
+
+    const owner = await getCookbookOwner(decoded);
+    return owner ? destination : "/";
+  }
+
+  return destination;
+};
+
 const signOutAction = async (formData: FormData) => {
   await auth.api.signOut({
     headers: await requestHeaders(),
   });
-  redirect(signOutDestination(formData.get("from")));
+  redirect(await destinationAfterSignOut(formData.get("from")));
 };
 
 export { signInAction, signOutAction, signUpAction };
