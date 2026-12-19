@@ -292,8 +292,8 @@ test("a user id that does not belong to a user shows Page not found when signed 
     assert.equal(rendered, false);
   }
 
-  const { default: CookbookNotFound } = await import("@/app/not-found");
-  const html = renderToStaticMarkup(createElement(CookbookNotFound));
+  const { default: NotFound } = await import("@/app/not-found");
+  const html = renderToStaticMarkup(createElement(NotFound));
 
   assert.match(html, /<h1\b[^>]*>Page not found<\/h1>/);
   assert.equal(html.includes("That page is not part of Cookery."), true);

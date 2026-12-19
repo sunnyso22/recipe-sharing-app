@@ -16,7 +16,11 @@ import {
   signInFormSchema,
   signUpFormSchema,
 } from "@/lib/auth/form";
-import { safeReturnPath, signOutDestination } from "@/lib/auth/policy";
+import {
+  destinationAfterSignOut,
+  safeReturnPath,
+  signOutPlan,
+} from "@/lib/auth/policy";
 
 const checkYourEmail =
   "Check your email for a link to confirm it and sign in.";
@@ -94,55 +98,29 @@ const signUpAction = async (
   };
 };
 
-const pathSegment = (pathname: string, pattern: RegExp) => {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  return path.match(pattern)?.[1] ?? null;
-};
+const destinationAfterSignOutLookup = async (
+  from: FormDataEntryValue | null,
+) => {
+  const plan = signOutPlan(from);
 
-const decodedSegment = (value: string) => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return null;
-  }
-};
-
-const destinationAfterSignOut = async (from: FormDataEntryValue | null) => {
-  const destination = signOutDestination(from);
-
-  if (destination === "/") {
-    return "/";
+  if (plan.recipeId) {
+    const recipe = await getRecipeByParam(plan.recipeId);
+    return destinationAfterSignOut(plan, recipe !== null);
   }
 
-  const pathname = new URL(destination, "http://localhost").pathname;
-  const recipeId = pathSegment(pathname, /^\/recipes\/([^/]+)$/);
-
-  if (recipeId && recipeId !== "new") {
-    const recipe = await getRecipeByParam(recipeId);
-    return recipe ? destination : "/";
+  if (plan.cookbookUserId) {
+    const owner = await getCookbookOwner(plan.cookbookUserId);
+    return destinationAfterSignOut(plan, owner !== null);
   }
 
-  const userId = pathSegment(pathname, /^\/cookbook\/([^/]+)$/);
-
-  if (userId) {
-    const decoded = decodedSegment(userId);
-
-    if (!decoded) {
-      return "/";
-    }
-
-    const owner = await getCookbookOwner(decoded);
-    return owner ? destination : "/";
-  }
-
-  return destination;
+  return destinationAfterSignOut(plan, true);
 };
 
 const signOutAction = async (formData: FormData) => {
   await auth.api.signOut({
     headers: await requestHeaders(),
   });
-  redirect(await destinationAfterSignOut(formData.get("from")));
+  redirect(await destinationAfterSignOutLookup(formData.get("from")));
 };
 
 export { signInAction, signOutAction, signUpAction };
