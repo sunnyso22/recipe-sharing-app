@@ -1280,7 +1280,7 @@ describe("recipe toasts", () => {
       }
     }
 
-    assert.equal(redirectedTo, "/");
+    assert.equal(redirectedTo, "/recipes/12");
     assert.equal(document.querySelectorAll("[data-sonner-toast]").length, 0);
     assert.deepEqual(queuedCookies, []);
 

@@ -771,6 +771,22 @@ describe("decideGate", () => {
 });
 
 describe("signOutDestination", () => {
+  test("stays on home, including its search and page", () => {
+    expect(signOutDestination("/")).toBe("/");
+    expect(signOutDestination("/?q=soup&page=2")).toBe("/?q=soup&page=2");
+  });
+
+  test("stays on Explore, including its search and page", () => {
+    expect(signOutDestination("/recipes")).toBe("/recipes");
+    expect(signOutDestination("/recipes?q=soup&page=2")).toBe(
+      "/recipes?q=soup&page=2",
+    );
+  });
+
+  test("stays on a recipe address", () => {
+    expect(signOutDestination("/recipes/42")).toBe("/recipes/42");
+  });
+
   test("stays on a cookbook, including its search and page", () => {
     expect(signOutDestination("/cookbook/user_ada?q=soup&page=2")).toBe(
       "/cookbook/user_ada?q=soup&page=2",
@@ -781,21 +797,19 @@ describe("signOutDestination", () => {
     expect(signOutDestination("/cookbook/user_ada/")).toBe(
       "/cookbook/user_ada/",
     );
-    expect(signOutDestination("/cookbook")).toBe("/cookbook");
-    expect(signOutDestination("/cookbook/")).toBe("/cookbook/");
-    expect(signOutDestination("/cookbook?q=soup")).toBe("/cookbook?q=soup");
   });
 
-  test("opens home from a session page, a recipe, and any other public page", () => {
+  test("opens home from a session page and any other public page", () => {
     expect(signOutDestination("/bookmarks")).toBe("/");
     expect(signOutDestination("/bookmarks?q=soup")).toBe("/");
     expect(signOutDestination("/settings")).toBe("/");
     expect(signOutDestination("/recipes/new")).toBe("/");
     expect(signOutDestination("/recipes/42/edit")).toBe("/");
-    expect(signOutDestination("/recipes/42")).toBe("/");
-    expect(signOutDestination("/recipes")).toBe("/");
-    expect(signOutDestination("/")).toBe("/");
+    expect(signOutDestination("/cookbook")).toBe("/");
+    expect(signOutDestination("/cookbook/")).toBe("/");
+    expect(signOutDestination("/cookbook?q=soup")).toBe("/");
     expect(signOutDestination("/cookbook/user/extra")).toBe("/");
+    expect(signOutDestination("/missing-page")).toBe("/");
     expect(signOutDestination(null)).toBe("/");
     expect(signOutDestination("https://evil.example/cookbook/user_ada")).toBe(
       "/",
