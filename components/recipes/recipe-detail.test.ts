@@ -410,8 +410,8 @@ test("a missing recipe shows Page not found when signed in and when signed out",
     assert.equal(redirectedTo, "");
   }
 
-  const { default: RecipeNotFound, metadata } = await import("@/app/not-found");
-  const html = renderToStaticMarkup(createElement(RecipeNotFound));
+  const { default: NotFound, metadata } = await import("@/app/not-found");
+  const html = renderToStaticMarkup(createElement(NotFound));
 
   assert.equal(metadata.title, "Page not found");
   assert.match(html, /<h1\b[^>]*>Page not found<\/h1>/);

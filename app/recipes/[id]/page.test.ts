@@ -34,6 +34,7 @@ let signedInUser: {
   email: string;
   name: string;
 } | null = null;
+let foundRecipe: typeof recipe | null = recipe;
 
 mock.module("next/navigation", () => ({
   redirect: () => {
@@ -52,10 +53,12 @@ mock.module("@/lib/auth/session", () => ({
 }));
 
 mock.module("@/db/queries/recipes", () => ({
-  getRecipeByParam: async () => recipe,
+  getRecipeByParam: async () => foundRecipe,
 }));
 
-const { RecipeActions } = await import("@/app/recipes/[id]/page");
+const { RecipeActions, generateMetadata } = await import(
+  "@/app/recipes/[id]/page"
+);
 
 const actionsHtml = async () => {
   return renderToStaticMarkup(
@@ -69,6 +72,7 @@ const actionsHtml = async () => {
 
 beforeEach(() => {
   signedInUser = null;
+  foundRecipe = recipe;
 });
 
 test("Update and Delete are shown only when the signed-in viewer is the owner", async () => {
@@ -101,4 +105,15 @@ test("Update and Delete are shown only when the signed-in viewer is the owner", 
 
   assert.equal(signedOut.includes("Update"), false);
   assert.equal(signedOut.includes("Delete"), false);
+});
+
+test("a missing recipe titles the document Page not found", async () => {
+  foundRecipe = null;
+
+  const metadata = await generateMetadata({
+    params: Promise.resolve({ id: "missing" }),
+    searchParams: Promise.resolve({}),
+  });
+
+  assert.equal(metadata.title, "Page not found");
 });

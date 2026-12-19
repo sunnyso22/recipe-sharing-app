@@ -21,7 +21,7 @@ export const generateMetadata = async ({
   const recipe = await getRecipeByParam(id);
 
   if (!recipe) {
-    return { title: "Recipe" };
+    return { title: "Page not found" };
   }
 
   return {

@@ -94,7 +94,7 @@ const normalizedPath = (pathname: string) => {
   return trimmed.length === 0 ? "/" : trimmed;
 };
 
-const isAuthPagePath = (pathname: string) => {
+const isAuthPagePath = (pathname: string): pathname is AuthPage => {
   const path = normalizedPath(pathname);
 
   return (
@@ -312,6 +312,64 @@ const signOutDestination = (value: unknown) => {
   return "/";
 };
 
+const decodedPathSegment = (value: string) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+};
+
+type SignOutPlan = {
+  destination: string;
+  recipeId: string | null;
+  cookbookUserId: string | null;
+};
+
+const signOutPlan = (value: unknown): SignOutPlan => {
+  const destination = signOutDestination(value);
+
+  if (destination === "/") {
+    return { destination, recipeId: null, cookbookUserId: null };
+  }
+
+  const url = parseLocalUrl(destination);
+
+  if (!url) {
+    return { destination: "/", recipeId: null, cookbookUserId: null };
+  }
+
+  const path = normalizedPath(url.pathname);
+
+  if (isPublicRecipePath(path)) {
+    return {
+      destination,
+      recipeId: path.slice("/recipes/".length),
+      cookbookUserId: null,
+    };
+  }
+
+  if (publicCookbookPath.test(path)) {
+    const cookbookUserId = decodedPathSegment(path.slice("/cookbook/".length));
+
+    if (!cookbookUserId) {
+      return { destination: "/", recipeId: null, cookbookUserId: null };
+    }
+
+    return { destination, recipeId: null, cookbookUserId };
+  }
+
+  return { destination, recipeId: null, cookbookUserId: null };
+};
+
+const destinationAfterSignOut = (plan: SignOutPlan, exists: boolean) => {
+  if (plan.recipeId || plan.cookbookUserId) {
+    return exists ? plan.destination : "/";
+  }
+
+  return plan.destination;
+};
+
 const requiresSession = (pathname: string) => {
   if (publicCookbookPath.test(pathname)) {
     return false;
@@ -349,12 +407,7 @@ const decideGate = async (
     return { action: "allow" };
   }
 
-  if (
-    path === "/login" ||
-    path === "/signup" ||
-    path === "/forgot-password" ||
-    path === "/reset-password"
-  ) {
+  if (isAuthPagePath(path)) {
     if (!input.hasCookie) {
       return { action: "allow" };
     }
@@ -376,6 +429,7 @@ export {
   confirmedSignInMessage,
   decideAuthPage,
   decideGate,
+  destinationAfterSignOut,
   expiredResetMessage,
   forgotPasswordPath,
   resolveSignedInUser,
@@ -383,6 +437,7 @@ export {
   safeReturnPath,
   signInHref,
   signOutDestination,
+  signOutPlan,
 };
 export type {
   AuthPage,

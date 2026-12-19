@@ -53,7 +53,7 @@ mock.module("@/db/queries/recipes", () => ({
 }));
 
 const { default: CookbookPage } = await import("@/app/cookbook/page");
-const { default: CookbookNotFound, metadata } = await import("@/app/not-found");
+const { default: NotFound, metadata } = await import("@/app/not-found");
 
 beforeEach(() => {
   redirectedTo = "";
@@ -93,7 +93,7 @@ test("a cookbook with no user id shows Page not found when signed in and when si
 
   assert.equal(metadata.title, "Page not found");
 
-  const html = renderToStaticMarkup(createElement(CookbookNotFound));
+  const html = renderToStaticMarkup(createElement(NotFound));
 
   assert.match(html, /<h1\b[^>]*>Page not found<\/h1>/);
   assert.equal(html.includes("That page is not part of Cookery."), true);
