@@ -7,6 +7,8 @@ import {
   renderToStaticMarkup,
 } from "react-dom/server";
 
+import { materializeServer } from "@/lib/test/materialize-server";
+
 const recipe = {
   id: 7,
   userId: "user_ada",
@@ -55,8 +57,21 @@ mock.module("@/db/queries/engagement", () => ({
   }),
 }));
 
+let foundRecipe: typeof recipe | null = recipe;
+let redirectedTo = "";
+
+mock.module("next/navigation", () => ({
+  redirect: (url: string) => {
+    redirectedTo = url;
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  },
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
 mock.module("@/db/queries/recipes", () => ({
-  getRecipeByParam: async () => recipe,
+  getRecipeByParam: async () => foundRecipe,
 }));
 
 const { RecipeDetail, RecipeDetailSkeleton } = await import(
@@ -98,6 +113,8 @@ const rowValue = (overview: string, label: string, nextLabel?: string) => {
 
 beforeEach(() => {
   signedInUser = null;
+  foundRecipe = recipe;
+  redirectedTo = "";
   recipe.cuisine = "Italian";
   recipe.servings = 4;
   recipe.cookTime = "30 mins";
@@ -357,4 +374,50 @@ test("the loading recipe page keeps overview beside ingredients, then instructio
   assert.equal((grid.match(/animate-pulse/g) ?? []).length, 2);
   assert.match(afterGrid, /animate-pulse/);
   assert.equal(afterGrid.includes("lg:grid-cols-[1fr_2fr]"), false);
+});
+
+test("a missing recipe shows Page not found when signed in and when signed out", async () => {
+  foundRecipe = null;
+
+  for (const signedIn of [false, true]) {
+    signedInUser = signedIn
+      ? {
+          id: "user_ada",
+          email: "ada@example.com",
+          name: "Ada Lovelace",
+        }
+      : null;
+    redirectedTo = "";
+
+    let rendered = false;
+
+    try {
+      renderToStaticMarkup(
+        await materializeServer(
+          createElement(RecipeDetail, {
+            params: Promise.resolve({ id: "missing" }),
+            searchParams: Promise.resolve({}),
+          }),
+        ),
+      );
+      rendered = true;
+    } catch (error) {
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, "NEXT_NOT_FOUND");
+    }
+
+    assert.equal(rendered, false);
+    assert.equal(redirectedTo, "");
+  }
+
+  const { default: RecipeNotFound, metadata } = await import("@/app/not-found");
+  const html = renderToStaticMarkup(createElement(RecipeNotFound));
+
+  assert.equal(metadata.title, "Page not found");
+  assert.match(html, /<h1\b[^>]*>Page not found<\/h1>/);
+  assert.equal(html.includes("That page is not part of Cookery."), true);
+  assert.match(html, /href="\/"/);
+  assert.match(html, />\s*Back home\s*</);
+  assert.equal(html.includes("Recipe not found"), false);
+  assert.equal(html.includes("Cookbook not found"), false);
 });
