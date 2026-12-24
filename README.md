@@ -32,6 +32,8 @@ supabase start
 
 The CLI prints local URLs and keys. Copy the local secret key from that output. You will put it in `SUPABASE_SECRET_KEY`.
 
+Local Auth and the API stay on so historical Drizzle migrations can replay and Storage can serve recipe images; Cookery sessions stay on Better Auth (ADR 0001) and messages stay on Resend (ADR 0002).
+
 Create `.env.local` from the example template. `.env.local` is gitignored:
 
 ```bash
@@ -113,7 +115,7 @@ bun --env-file=.env.production x drizzle-kit migrate
 Automated tests run on in-memory PGlite and do not need Docker.
 
 ```bash
-bun test
+bun run test
 bun run lint
 bun run build
 ```
